@@ -2,17 +2,16 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
 
-import numpy as np
 import matplotlib.pyplot as plt
 from data import load_data, get_daily_returns
 from portfolio import calculate_portfolio_returns, calculate_metrics, calculate_cumulative
 from backtest import run_backtest
 
 # --- Settings ---
-TICKERS = ["AAPL", "MSFT", "SPY", "JPM"]
+WEIGHTS = {"AAPL": 0.3, "MSFT": 0.2, "SPY": 0.3, "JPM": 0.2}
+TICKERS = list(WEIGHTS)
 START = "2024-01-01"
 END = "2025-01-01"
-WEIGHTS = np.array([0.3, 0.2, 0.3, 0.2])
 
 # --- Load Data ---
 data = load_data(TICKERS, START, END)
@@ -26,7 +25,8 @@ spy_cumulative = calculate_cumulative(daily_returns["SPY"])
 
 print("=== Portfolio Risk Metrics ===")
 print(f"Annual Volatility:  {volatility:.2%}")
-print(f"Sharpe Ratio:       {sharpe:.2f}")
+sharpe_display = f"{sharpe:.2f}" if sharpe is not None else "Undefined (zero volatility)"
+print(f"Sharpe Ratio:       {sharpe_display}")
 print(f"Max Drawdown:       {max_drawdown:.2%}")
 
 # --- Backtest ---
