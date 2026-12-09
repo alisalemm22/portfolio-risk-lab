@@ -244,3 +244,84 @@ bases, split and dividend processing, session calendars and data gap checks,
 reliable benchmark total returns, and point-in-time symbol or universe
 records when applicable. Measured spreads, liquidity, and market impact
 would improve execution cost estimates beyond the fixed-bps scenarios.
+
+## Risk Attribution X-Ray
+
+```sh
+out=$(mktemp -d)
+python -m src.attribution_research tests/fixtures/attribution_v1.json \
+  --output "$out/report.json" --artifacts-dir "$out/charts"
+```
+
+The input CSV has a `Date` column followed by one adjusted close per weighted
+ticker. The configuration declares the local `snapshot`, `weights`,
+`currency`, `price_adjustment`, inclusive `as_of` date,
+`estimation_window`, and `rolling_window`. The optional
+`correlation_threshold` defaults to 0.8, and `provenance` records source
+details. The runner writes JSON with observed dates, data and source hashes,
+versions, assumptions, and results. The artifact folder contains CSV tables
+and charts for risk contributions, correlations, rolling risk, and concentration.
+
+### How to read the results
+
+- The long-only portfolio is fully invested at fixed target weights for
+  each daily return. The daily covariance matrix uses aligned simple
+  close-to-close returns and divides by the number of observations minus
+  one. Volatility and its contributions scale by √252.
+- The estimation window ends at the last observed return at or before the
+  as-of date. Rolling points use their own trailing windows and first appear
+  once a full window is available. Dates must be unique and ascending.
+- With weights **w** and daily covariance **Σ**, annualized volatility is
+  **√252 × √(wᵀΣw)**. The marginal contribution estimates how volatility
+  responds to changing a weight while holding the other weights fixed.
+  Multiplying the marginal by the asset's weight gives its component.
+  Dividing the component by total volatility gives its signed share of
+  risk. Components reconcile within an absolute tolerance of 1e-12 plus a
+  relative tolerance of 1e-10.
+- An asset can contribute negative risk by offsetting the portfolio.
+  Individual signed shares can exceed 100% and still sum to 100%.
+  Marginal, component, and percentage contributions are undefined at zero
+  portfolio volatility and serialize as JSON `null`. Volatility within
+  32 machine epsilons of the allocation-weighted asset volatility scale
+  is treated as numerically zero. Correlations involving constant returns
+  are likewise undefined. The threshold screen flags positive pairs at or
+  above the threshold, allowing 1e-12 of rounding at the boundary. The full
+  table includes negative correlations.
+- Allocation concentration measures how weights are distributed. HHI sums
+  squared weight fractions on a 0–1 scale. Its reciprocal gives the
+  effective number of equally weighted holdings. Statistical risk depends
+  on how the positions move together. Neither calculation identifies
+  underlying issuer exposure inside funds such as SPY.
+
+### Hand-check the fixture
+
+AAA and CCC alternate +10% and −10% returns, while BBB alternates −5% and
++5%. With weights 25%, 50%, and 25%, the portfolio alternates +2.5% and
+−2.5%. Its four-session sample variance is 4 × 0.025² / 3. Multiply by
+252 and take the square root to get **45.83%** annualized volatility.
+AAA and CCC each contribute **+100%** of portfolio volatility and BBB
+contributes **−100%**, which sums to **100%**. AAA and CCC have correlation
++1, and both have correlation −1 with BBB. HHI is 0.375, so effective
+holdings are about 2.67. These synthetic swings verify the formulas.
+
+### Dated market example and limits
+
+The market demo uses USD adjusted closes from Yahoo Finance via
+`yfinance` for AAPL, MSFT, SPY, and JPM at 30%, 20%, 30%, and 20%.
+Request January 1, 2024 through January 1, 2025 (exclusive) and use
+December 31, 2024 as the analysis date. The verified download contained
+252 closes and 251 returns. With a 251-return estimation window and a
+30-return rolling window, annualized portfolio volatility was 13.96%.
+AAPL contributed 36.93% of volatility at a 30% allocation.
+To repeat the analysis, retrieve and save adjusted closes separately, point
+a copy of the fixture configuration at the snapshot, and record the
+retrieval date, source, field, and actual coverage in
+`provenance`. Raw market data is not bundled. Check Yahoo and exchange
+terms before reuse or redistribution. Provider adjustments can be revised.
+
+Missing prices on observed dates are rejected. Without an exchange calendar,
+a wholly absent session can go undetected. The tool assumes a common
+currency and performs no FX conversion. Historical volatility and
+correlations depend on the sample and can change. This adjusted-close
+analysis says nothing about corporate-action accounting in the open-price
+execution simulator.
