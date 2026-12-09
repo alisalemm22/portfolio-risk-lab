@@ -325,3 +325,90 @@ currency and performs no FX conversion. Historical volatility and
 correlations depend on the sample and can change. This adjusted-close
 analysis says nothing about corporate-action accounting in the open-price
 execution simulator.
+
+## Historical scenario replay
+
+```sh
+out=$(mktemp -d)
+python -m src.stress_research tests/fixtures/stress_v1.json \
+  --output "$out/report.json" --artifacts-dir "$out/charts"
+```
+
+The configuration supplies a local adjusted-close snapshot, weights,
+initial capital, currency, an exposure as-of date, and named scenarios
+with inclusive start and end sessions and descriptions. Optionally select
+`buy_and_hold`, `daily_rebalanced`, or both, and name a buy-and-hold
+benchmark ticker in the same snapshot. Every scenario resets capital, and
+each policy and benchmark in that scenario scores the same dates.
+
+The exposure as-of date labels the portfolio being replayed. A December
+2024 allocation tested against 2008 measures what that specified exposure
+would have done in the earlier window. Reconstructing an actual investor
+requires historical positions, trade and cash-flow records, and securities
+that were available at the time. A portfolio chosen from today's surviving
+assets can give a different picture from a point-in-time portfolio.
+
+### Policy and accounting
+
+- Both scenario endpoints require an observed close. Capital is marked
+  at the previous observed close so the first scored return compares
+  consecutive prices and a first-day loss counts toward drawdown. A replay
+  rejects missing ticker coverage or a missing price on any included row.
+  Without an exchange calendar, a wholly absent row can still go undetected.
+- **Buy-and-hold** invests the target amounts at the baseline and keeps
+  each holding as its value drifts. Asset P&L is ending value less initial
+  value. **Daily rebalancing** resets weights before each scored
+  close-to-close interval. Each asset earns that interval's return on its
+  opening allocation in currency units. Those daily gains and losses add
+  up to scenario asset P&L. Ending weights are the marked exposures at the
+  final close before any further rebalance.
+- The report reconciles asset P&L to the account's ending value less
+  starting capital. Its tolerance is 1e-10 times starting capital plus
+  1e-10 times absolute portfolio P&L. Loss contributors are negative asset
+  P&L amounts listed worst first.
+- Cumulative return compares the last close to invested capital. Maximum
+  drawdown compares a trough to its previous peak, including the baseline.
+  In a tie, the earliest deepest trough and latest preceding tied peak
+  are used. Recovery is the first later close within 1e-12 of the peak
+  in relative terms or above it. The report counts both peak-to-recovery
+  and trough-to-recovery sessions. If recovery is outside the configured
+  window, the account is marked unrecovered. The same tolerance ignores
+  drawdowns caused only by numerical rounding.
+
+The snapshot uses one currency and a consistent split- and dividend-adjusted
+close series as a total-return proxy. In effect, dividend adjustments are
+reflected in returns rather than separately booked as cash. The model
+assumes fractional holdings, no FX conversion, no execution costs or tax,
+and no external cash flows. It does not simulate orders or fills.
+
+### Check the synthetic and market examples
+
+The synthetic fixture starts each scenario with $10,000 and allocates
+60% to AAA and 40% to BBB. In the first window, AAA loses 20% and BBB
+gains 10% on day one. The portfolio falls to $9,200, an 8% drawdown.
+Both prices then return to their starting levels. Buy-and-hold returns to
+$10,000, and rebalancing the $9,200 into $5,520 and $3,680 before the next
+return leaves about $10,245.45. Both recover the baseline. The second
+window ends before the later recovery and records an unrecovered drawdown.
+
+The market demonstration applies the December 31, 2024 AAPL/MSFT/SPY/JPM
+exposures at 30%/20%/30%/20%, with SPY as the benchmark and a $100,000
+starting account. Its dates reference broad US equity closing highs and
+lows. Portfolio peaks and troughs are calculated separately.
+
+| Scenario | First–last scored dates | Baseline close | Price rows including baseline |
+|---|---|---|---:|
+| COVID-19 crash | 2020-02-20 to 2020-03-23 | 2020-02-19 | 24 |
+| 2022 sell-off | 2022-01-04 to 2022-10-12 | 2022-01-03 | 196 |
+| Global financial crisis | 2007-10-10 to 2009-03-09 | 2007-10-09 | 356 |
+
+Yahoo Finance via yfinance supplied USD adjusted closes for every selected
+asset on the returned rows. No assets were substituted or reweighted.
+Download and save provider snapshots separately and record the retrieval
+time, coverage, price adjustment, and source in `provenance`. Check
+provider and exchange terms before redistributing. Raw provider prices are
+not bundled. The report includes the snapshot hash, code and dependency
+versions, exact observed dates, metrics, and assumptions.
+
+The [integration preflight](docs/integration-preflight.md) records the
+stacked PR dependencies and proposed merge and retarget sequence.
