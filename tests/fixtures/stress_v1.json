@@ -1,0 +1,24 @@
+{
+  "snapshot": "stress_v1.csv",
+  "provenance": {"source": "synthetic handwritten prices"},
+  "exposure_as_of": "2024-02-01",
+  "currency": "USD",
+  "price_adjustment": "split_and_dividend_adjusted_close",
+  "initial_capital": 10000,
+  "weights": {"AAA": 0.6, "BBB": 0.4},
+  "benchmark": "MKT",
+  "scenarios": [
+    {
+      "name": "Two-session recovery",
+      "description": "One loss followed by a recovery to the initial high-water mark.",
+      "start": "2024-01-03",
+      "end": "2024-01-04"
+    },
+    {
+      "name": "Partial rebound",
+      "description": "A large first-day loss with a rebound that falls short of recovery.",
+      "start": "2024-01-05",
+      "end": "2024-01-08"
+    }
+  ]
+}
