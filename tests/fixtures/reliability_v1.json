@@ -1,0 +1,21 @@
+{
+  "snapshot": "reliability_v1_development.csv",
+  "ticker": "SYNTH",
+  "currency": "USD",
+  "price_basis": "unadjusted_no_corporate_actions",
+  "mode": "rolling",
+  "objective": "net_return",
+  "train_sessions": 20,
+  "evaluation_sessions": 8,
+  "holdout_sessions": 8,
+  "holdout_start": "2024-03-12",
+  "holdout_end": "2024-03-21",
+  "short_windows": [1, 2, 3],
+  "long_windows": [3, 4, 6],
+  "fee_bps": 10,
+  "slippage_bps": 5,
+  "cost_scenarios": [
+    {"fee_bps": 0, "slippage_bps": 0},
+    {"fee_bps": 30, "slippage_bps": 20}
+  ]
+}
