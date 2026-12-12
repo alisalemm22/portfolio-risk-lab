@@ -1,0 +1,13 @@
+{
+  "asset_snapshot": "factor_v1_assets.csv",
+  "factor_snapshot": "factor_v1_collinear.csv",
+  "session_calendar": "factor_v1_sessions.csv",
+  "provenance": {"source": "synthetic factors with TECH exactly twice MKT"},
+  "factor_units": {"MKT": "decimal_return", "TECH": "decimal_return", "RATE": "basis_points_change"},
+  "weights": {"AAA": 0.6, "BBB": 0.4},
+  "as_of": "2024-01-18",
+  "estimation_window": 8,
+  "currency": "USD",
+  "initial_capital": 100000,
+  "scenarios": [{"name": "Zero shock", "shocks": {}}]
+}
