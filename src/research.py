@@ -21,6 +21,7 @@ from .portfolio import (
     calculate_metrics,
     calculate_portfolio_returns,
 )
+from .research_inputs import read_config
 
 
 def read_snapshot(snapshot):
@@ -37,7 +38,7 @@ def read_snapshot(snapshot):
     return pd.DataFrame([row[1:] for row in prices], index=dates, columns=header[1:])
 
 
-def code_version(files=("data.py", "portfolio.py", "research.py")):
+def code_version(files=("data.py", "portfolio.py", "research.py", "research_inputs.py")):
     """Identify the checked-out commit and the actual calculator source."""
     source = Path(__file__).resolve().parent
     try:
@@ -56,7 +57,7 @@ def code_version(files=("data.py", "portfolio.py", "research.py")):
 def run_experiment(config_path):
     """Return portfolio results and the provenance needed to reproduce them."""
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = read_config(config_path)
     required = {"snapshot", "start", "end", "currency", "price_adjustment", "weights"}
     if not isinstance(config, dict) or set(config) != required:
         raise ValueError(f"Experiment configuration must contain: {', '.join(sorted(required))}.")

@@ -11,6 +11,7 @@ import re
 from .backtest import DEFAULT_STARTING_CAPITAL, run_backtest
 from .portfolio import RISK_FREE_RATE, TRADING_DAYS_PER_YEAR
 from .research import code_version, read_snapshot
+from .research_inputs import read_config
 from .strategy import DEFAULT_LONG_WINDOW, DEFAULT_SHORT_WINDOW
 
 PRICE_BASIS = "unadjusted_no_corporate_actions"
@@ -46,7 +47,7 @@ def account_record(account):
 def run_strategy_experiment(config_path):
     """Run the same snapshot through the strategy and benchmark and record provenance."""
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = read_config(config_path)
     required = {"snapshot", "ticker", "currency", "price_basis"}
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Experiment configuration requires: {', '.join(sorted(required))}.")
@@ -92,7 +93,7 @@ def run_strategy_experiment(config_path):
         },
         "code": code_version((
             "backtest.py", "data.py", "portfolio.py", "research.py", "strategy.py",
-            "strategy_research.py",
+            "strategy_research.py", "research_inputs.py",
         )),
         "dependencies": {
             "python": platform.python_version(),

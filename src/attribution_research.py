@@ -19,12 +19,13 @@ from .attribution import (
 from .data import PRICE_ADJUSTMENT_POLICY, get_daily_returns
 from .portfolio import TRADING_DAYS_PER_YEAR
 from .research import code_version, read_snapshot
+from .research_inputs import read_config
 
 
 def run_attribution_experiment(config_path):
     """Read the declared snapshot and record risk results with their provenance."""
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = read_config(config_path)
     required = {"snapshot", "weights", "currency", "price_adjustment", "as_of",
                 "estimation_window", "rolling_window"}
     if not isinstance(config, dict) or not required <= config.keys():
@@ -80,7 +81,7 @@ def run_attribution_experiment(config_path):
         },
         "code": code_version((
             "attribution.py", "attribution_research.py", "attribution_plots.py", "data.py",
-            "portfolio.py", "research.py", "strategy.py",
+            "portfolio.py", "research.py", "research_inputs.py", "strategy.py",
         )),
         "dependencies": {
             "python": platform.python_version(),

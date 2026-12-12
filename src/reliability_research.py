@@ -13,6 +13,7 @@ from .backtest import DEFAULT_STARTING_CAPITAL
 from .portfolio import RISK_FREE_RATE, TRADING_DAYS_PER_YEAR
 from .reliability import run_development, run_holdout
 from .research import code_version, read_snapshot
+from .research_inputs import decode_json, read_config
 from .strategy_research import PRICE_BASIS
 
 
@@ -41,7 +42,7 @@ def _read_bars(snapshot):
 
 def _development_report(config_path):
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = read_config(config_path)
     required = SNAPSHOT_FIELDS | REQUIRED_SETTINGS | set(HOLDOUT_BOUNDS)
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Development configuration requires: {', '.join(sorted(required))}.")
@@ -89,7 +90,8 @@ def _development_report(config_path):
         },
         "code": code_version((
             "backtest.py", "data.py", "portfolio.py", "reliability.py", "reliability_plots.py",
-            "reliability_research.py", "research.py", "strategy.py", "strategy_research.py",
+            "reliability_research.py", "research.py", "research_inputs.py", "strategy.py",
+            "strategy_research.py",
         )),
         "dependencies": {
             "python": platform.python_version(),
@@ -109,7 +111,7 @@ def run_development_experiment(config_path):
 def run_holdout_experiment(config_path, development_path, holdout_path):
     """Verify the freeze, then score a separate later snapshot."""
     development_bytes = Path(development_path).read_bytes()
-    frozen_report = json.loads(development_bytes)
+    frozen_report = decode_json(development_bytes)
     reproduced, development_bars = _development_report(config_path)
     if frozen_report != reproduced:
         raise ValueError("Saved development report does not match the current inputs, code, and results.")
