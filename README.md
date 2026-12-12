@@ -612,3 +612,115 @@ frequency, or return period. No liquidity, nonlinear repricing, or
 multi-period feedback is modeled. A dedicated convex QP solver or
 active-set enumeration for small problems are possible alternatives to
 SLSQP. The analytical solution stays useful as an unconstrained check.
+
+## ETF look-through and hidden exposure
+
+```sh
+out=$(mktemp -d)
+python -m src.etf_research tests/fixtures/etf_v1.json \
+  --output "$out/report.json" --artifacts-dir "$out/charts"
+```
+
+The config declares decimal `weights` by stable security ID, a
+`securities` directory, and the `as_of` date. An optional local
+`holdings_snapshot` supports ETF expansion. Direct holdings can run
+without one. Optional settings include `max_depth` (default 4 fund layers),
+`max_age_days` (default 90 calendar days), `currency`, and `provenance`.
+The strict reader rejects duplicate JSON keys and non-finite numbers.
+The report hashes the exact configuration and snapshot bytes and records
+the selected dates, sources, code revision, source hashes, and dependency
+versions.
+
+### Snapshot and identity contract
+
+The holdings CSV fields are:
+
+```text
+fund_id,fund_ticker,security_id,ticker,issuer_id,issuer_name,security_type,weight,sector,industry,effective_date,publication_date,source,provenance
+```
+
+Use a stable identifier or a maintained crosswalk for the fund, security,
+and issuer. Tickers are display labels and can be reused by unrelated
+companies. Two classes with distinct security IDs and the same issuer ID
+are counted as one issuer. Match taxonomy and identity labels consistently
+across the supplied directory and snapshots. Duplicate underlying security
+rows within a snapshot and contradictory canonical metadata are rejected.
+Supply decimal weights on the whole-fund denominator, with 0.25 meaning
+25%. Sector and industry fields may be omitted. Unknown issuer mappings
+remain unresolved.
+
+The engine chooses one full release per fund, selecting the latest
+effective date and then the latest eligible publication for that date.
+Both dates must be on or before the analysis date. A stale release stays
+unresolved, and rows from different releases are never stitched together.
+By default, an unknown publication date is ineligible. Enabling
+`allow_unknown_publication` allows such a release but marks the report
+as lacking verified publication timing if it uses one. Same-day disclosures
+are assumed available by the end of that date. Direct portfolio positions
+and the identifier crosswalk are supplied by the user. The tool does not
+independently certify them as historical records.
+
+### Accounting and interpretation
+
+- Look-through multiplies the weight along each path. A 40% portfolio
+  holding in a fund with 50% exposure to one issuer adds 20 percentage
+  points to the portfolio's issuer exposure. Direct stock and all held
+  fund contributions then add by issuer. Subfund exposures are attributed
+  to the portfolio's held root fund. Cycles, depth limits, undisclosed
+  weights, and unavailable snapshots keep their allocation as unresolved.
+- Cash, bonds, and other known non-equity holdings reconcile separately.
+  Derivatives, shorts, leveraged products, and unknown securities are
+  unsupported. A snapshot with negative holding weights makes the entire
+  fund unresolved because a net long/short disclosure cannot be treated
+  as long-only allocation. Positive weights above 100% are rejected unless
+  that fund is already classified as unsupported. Incomplete snapshots
+  retain their original weights. Identified equity, known non-equity, and
+  unresolved allocations reconcile within 1e-9 of the original allocation.
+- Weighted issuer overlap is the sum of the smaller of the two fund
+  weights for each shared issuer. Fund weights remain on their original
+  denominators, so cash and unresolved weights do not inflate overlap.
+  Partial disclosures yield an observed lower bound, and unavailable
+  disclosures yield a blank matrix cell. A zero from a partial pair is
+  only zero observed overlap. Exact overlap here refers to the disclosed
+  equity allocation, so cash can keep even a fund's self-overlap below 100%.
+- Ticker concentration uses the original portfolio positions. Issuer
+  concentration shows the largest, top-five and top-ten exposures and
+  HHI on the original portfolio denominator. When allocation is unresolved,
+  the observed issuer values are lower bounds. Exact effective issuer
+  count is omitted unless all portfolio capital is identified as equity.
+  Sector and industry report identified equity only and show unclassified
+  amounts separately. This is allocation concentration. Volatility
+  contributors still come from Phase 2A.
+- Optional `scenarios` declare `name`, `initial_capital`, and
+  issuer or sector shock maps in decimal return units. Each issuer
+  receives one shock and an issuer-specific rate takes precedence over
+  a sector rate. Known non-equity is unaffected. The default minimum
+  known coverage is 90%, including known non-equity. A sector scenario
+  treats unidentified sectors as unmodeled unless a specific issuer
+  override applies. Results report P&L for the known holdings and withhold
+  whole-portfolio P&L and ending value when unmodeled exposure remains.
+  These simple conditional equity moves leave the fitted factor and reverse
+  stress engines unchanged.
+
+### Verified fixture and market data limits
+
+In the main synthetic fixture, the largest original position is **40%**.
+Alpha is **46%** after look-through, made up of 20% direct and 26% through
+funds. A 40% stake in Broad contributes 20 points through two Alpha share
+classes. A 30% stake in Tech contributes another 6 points through Alpha
+positions. Identified equity, cash, and unresolved allocation are
+**79%, 14%, and 7%**. Broad and Tech share at least **30%** in observed
+issuer weights. The shock example produces **−$11,100** on identified
+holdings with 7% unmodeled. The direct-only fixture reconciles two share
+classes to one 100% issuer exposure and a −$1,000 loss on a $10,000 account
+under a −10% issuer shock.
+
+The State Street SPY holdings workbook, Invesco QQQ holdings, SEC EDGAR
+submissions, and SEC Form N-PORT endpoints were inaccessible in the
+configured Cloud environment. The proxy denied the requests before a
+provider response, so holdings, effective and publication dates, coverage,
+and redistribution permissions could not be verified. There are no
+market holdings in the fixtures and no Apple, Microsoft, JPMorgan, or
+SPY/QQQ market overlap estimates. Use an issuer release or a documented
+regulatory filing and a validated issuer crosswalk to repeat either demo
+once a dated, permitted snapshot is available.

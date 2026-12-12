@@ -1,0 +1,11 @@
+fund_id,fund_ticker,security_id,ticker,issuer_id,issuer_name,security_type,weight,sector,industry,effective_date,publication_date,source,provenance
+FUND-BROAD,BROAD,SEC-A1,AAA,ISS-A,Alpha Devices,equity,0.40,Technology,Devices,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-BROAD,BROAD,SEC-A2,AAA.B,ISS-A,Alpha Devices,equity,0.10,Technology,Devices,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-BROAD,BROAD,SEC-B,BBB,ISS-B,Beta Bank,equity,0.20,Financials,Regional Banks,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-BROAD,BROAD,SEC-C,CCC,ISS-C,Gamma Chips,equity,0.10,Technology,Semiconductors,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-BROAD,BROAD,CASH-USD,USD,,,cash,0.10,,,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-TECH,TECH,SEC-A2,AAA.B,ISS-A,Alpha Devices,equity,0.20,Technology,Devices,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-TECH,TECH,SEC-C,CCC,ISS-C,Gamma Chips,equity,0.50,Technology,Semiconductors,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-TECH,TECH,SEC-D,DDD,ISS-D,Delta Retail,equity,0.20,Consumer Discretionary,Retail,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-TECH,TECH,DERIV-TECH,TECH-SWAP,,,derivative,0.10,,,2024-01-15,2024-01-18,Synthetic,Hand-constructed example
+FUND-BROAD,BROAD,SEC-A1,AAA,ISS-A,Alpha Devices,equity,1.00,Technology,Devices,2024-01-30,2024-02-02,Synthetic,Future-publication example

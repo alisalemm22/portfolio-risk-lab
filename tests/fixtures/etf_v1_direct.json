@@ -1,0 +1,13 @@
+{
+  "as_of": "2024-01-31",
+  "currency": "USD",
+  "provenance": {"source": "hand-constructed two-share-class direct portfolio"},
+  "weights": {"SEC-A1": 0.7, "SEC-A2": 0.3},
+  "securities": {
+    "SEC-A1": {"ticker": "AAA", "security_type": "equity", "issuer_id": "ISS-A", "issuer_name": "Alpha Devices", "sector": "Technology", "industry": "Devices"},
+    "SEC-A2": {"ticker": "AAA.B", "security_type": "equity", "issuer_id": "ISS-A", "issuer_name": "Alpha Devices", "sector": "Technology", "industry": "Devices"}
+  },
+  "scenarios": [
+    {"name": "Alpha issuer decline", "initial_capital": 10000, "issuer_shocks": {"ISS-A": -0.1}}
+  ]
+}

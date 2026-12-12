@@ -1,0 +1,27 @@
+{
+  "as_of": "2024-01-31",
+  "currency": "USD",
+  "holdings_snapshot": "etf_v1_holdings.csv",
+  "provenance": {"source": "hand-constructed synthetic holdings and portfolio"},
+  "weights": {
+    "SEC-A1": 0.2,
+    "FUND-BROAD": 0.4,
+    "FUND-TECH": 0.3,
+    "CASH-USD": 0.1
+  },
+  "securities": {
+    "SEC-A1": {"ticker": "AAA", "security_type": "equity", "issuer_id": "ISS-A", "issuer_name": "Alpha Devices", "sector": "Technology", "industry": "Devices"},
+    "FUND-BROAD": {"ticker": "BROAD", "security_type": "fund"},
+    "FUND-TECH": {"ticker": "TECH", "security_type": "fund"},
+    "CASH-USD": {"ticker": "USD", "security_type": "cash"}
+  },
+  "scenarios": [
+    {
+      "name": "Technology selloff with Alpha issuer override",
+      "initial_capital": 100000,
+      "min_known_coverage": 0.75,
+      "sector_shocks": {"Technology": -0.1},
+      "issuer_shocks": {"ISS-A": -0.2}
+    }
+  ]
+}
