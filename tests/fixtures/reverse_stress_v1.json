@@ -1,0 +1,37 @@
+{
+  "asset_snapshot": "factor_v1_assets.csv",
+  "factor_snapshot": "factor_v1_observations.csv",
+  "session_calendar": "factor_v1_sessions.csv",
+  "provenance": {
+    "source": "synthetic Phase 3A returns with known coefficients",
+    "constraint_rationale": "The primary scenario caps the market decline at 8%, the sector decline at 70% and the rate rise at 50 basis points."
+  },
+  "factor_units": {"MKT": "decimal_return", "TECH": "decimal_return", "RATE": "basis_points_change"},
+  "weights": {"AAA": 0.6, "BBB": 0.4},
+  "as_of": "2024-01-18",
+  "estimation_window": 8,
+  "sensitivity_windows": [6, 7],
+  "currency": "USD",
+  "initial_capital": 100000,
+  "target_losses": [
+    {"value": 0.05, "unit": "fraction"},
+    {"value": 10000, "unit": "currency"},
+    {"value": 0.20, "unit": "fraction"},
+    {"value": 0.30, "unit": "fraction"}
+  ],
+  "factor_bounds": {
+    "MKT": {"unit": "decimal_return", "kind": "absolute_return", "min": -0.08, "direction": "nonpositive"},
+    "TECH": {"unit": "decimal_return", "kind": "absolute_return", "min": -0.70, "direction": "nonpositive"},
+    "RATE": {"unit": "basis_points_change", "kind": "rate_change", "max": 50, "direction": "nonnegative"}
+  },
+  "bound_scenarios": [
+    {
+      "name": "Wider adverse moves",
+      "factor_bounds": {
+        "MKT": {"unit": "decimal_return", "kind": "absolute_return", "min": -0.30, "direction": "nonpositive"},
+        "TECH": {"unit": "decimal_return", "kind": "absolute_return", "min": -0.80, "direction": "nonpositive"},
+        "RATE": {"unit": "basis_points_change", "kind": "rate_change", "max": 100, "direction": "nonnegative"}
+      }
+    }
+  ]
+}

@@ -86,12 +86,8 @@ def _beta_stability(exposures):
     return results
 
 
-def run_factor_experiment(config_path):
-    """Reproduce estimation, window sensitivity, and forward shocks with provenance."""
-    config_path = Path(config_path)
-    config = read_config(config_path)
-    _validate_config(config)
-    as_of = pd.Timestamp(date.fromisoformat(config["as_of"]))
+def load_factor_snapshots(config_path, config, *, as_of):
+    """Read the paired offline samples with shared coverage and hash conventions."""
     asset_bytes = (config_path.parent / config["asset_snapshot"]).read_bytes()
     factor_bytes = (config_path.parent / config["factor_snapshot"]).read_bytes()
     asset_returns, factor_observations = map(read_snapshot, (asset_bytes, factor_bytes))
@@ -101,7 +97,25 @@ def run_factor_experiment(config_path):
         if table.index.hasnans:
             raise ValueError(f"Dates must be present in {label}.")
         coverage[label] = validate_session_coverage(table.index[table.index <= as_of], calendar, end=as_of)
+    snapshot_hashes = {
+        "asset_snapshot": hashlib.sha256(asset_bytes).hexdigest(),
+        "factor_snapshot": hashlib.sha256(factor_bytes).hexdigest(),
+    }
+    if calendar is not None:
+        session_dates = "".join(f"{session.date().isoformat()}\n" for session in calendar)
+        snapshot_hashes["calendar_sessions"] = hashlib.sha256(session_dates.encode("ascii")).hexdigest()
+    return asset_returns, factor_observations, coverage, snapshot_hashes
 
+
+def run_factor_experiment(config_path):
+    """Reproduce estimation, window sensitivity, and forward shocks with provenance."""
+    config_path = Path(config_path)
+    config = read_config(config_path)
+    _validate_config(config)
+    as_of = pd.Timestamp(date.fromisoformat(config["as_of"]))
+    asset_returns, factor_observations, coverage, snapshot_hashes = load_factor_snapshots(
+        config_path, config, as_of=as_of,
+    )
     settings = {"factor_units": config["factor_units"], "as_of": as_of}
     base_model = fit_factor_model(
         asset_returns, factor_observations, config["weights"],
@@ -124,13 +138,6 @@ def run_factor_experiment(config_path):
             "scenario_impacts": _scenario_results(model, config["scenarios"], config["initial_capital"]),
         })
 
-    snapshot_hashes = {
-        "asset_snapshot": hashlib.sha256(asset_bytes).hexdigest(),
-        "factor_snapshot": hashlib.sha256(factor_bytes).hexdigest(),
-    }
-    if calendar is not None:
-        session_dates = "".join(f"{session.date().isoformat()}\n" for session in calendar)
-        snapshot_hashes["calendar_sessions"] = hashlib.sha256(session_dates.encode("ascii")).hexdigest()
     return {
         "schema_version": 1,
         "experiment": config | {"sensitivity_windows": alt_windows},

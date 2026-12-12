@@ -1,0 +1,17 @@
+{
+  "asset_snapshot": "reverse_stress_v1_single_factor_assets.csv",
+  "factor_snapshot": "reverse_stress_v1_single_factor_observations.csv",
+  "session_calendar": "factor_v1_sessions.csv",
+  "provenance": {"source": "synthetic one-factor returns with asset betas +2 and -2"},
+  "factor_units": {"MKT": "decimal_return"},
+  "weights": {"AAA": 0.75, "BBB": 0.25},
+  "as_of": "2024-01-11",
+  "estimation_window": 4,
+  "currency": "USD",
+  "initial_capital": 10000,
+  "target_losses": [
+    {"value": 0.10, "unit": "fraction"},
+    {"value": 0.60, "unit": "fraction"}
+  ],
+  "factor_bounds": {"MKT": {"unit": "decimal_return", "kind": "absolute_return", "direction": "nonpositive"}}
+}
