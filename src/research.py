@@ -21,7 +21,7 @@ from .portfolio import (
     calculate_metrics,
     calculate_portfolio_returns,
 )
-from .research_inputs import read_config
+from .research_inputs import configured_session_calendar, read_config, validate_session_coverage
 
 
 def read_snapshot(snapshot):
@@ -38,7 +38,7 @@ def read_snapshot(snapshot):
     return pd.DataFrame([row[1:] for row in prices], index=dates, columns=header[1:])
 
 
-def code_version(files=("data.py", "portfolio.py", "research.py", "research_inputs.py")):
+def code_version(files=("data.py", "portfolio.py", "research.py", "research_inputs.py", "strategy.py")):
     """Identify the checked-out commit and the actual calculator source."""
     source = Path(__file__).resolve().parent
     try:
@@ -59,8 +59,10 @@ def run_experiment(config_path):
     config_path = Path(config_path)
     config = read_config(config_path)
     required = {"snapshot", "start", "end", "currency", "price_adjustment", "weights"}
-    if not isinstance(config, dict) or set(config) != required:
+    if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Experiment configuration must contain: {', '.join(sorted(required))}.")
+    if set(config) - required - {"session_calendar"}:
+        raise ValueError("Unexpected experiment configuration fields.")
     if config["price_adjustment"] != PRICE_ADJUSTMENT_POLICY:
         raise ValueError(f"Price adjustment must be {PRICE_ADJUSTMENT_POLICY}.")
     if not isinstance(config["currency"], str) or not re.fullmatch("[A-Z]{3}", config["currency"]):
@@ -79,6 +81,9 @@ def run_experiment(config_path):
     returns = get_daily_returns(prices)
     if start <= prices.index[0] or end > prices.index[-1]:
         raise ValueError("Snapshot must include a closing price before start and cover the end date.")
+    calendar = configured_session_calendar(config, config_path)
+    prior_close = prices.index[prices.index.searchsorted(start) - 1]
+    coverage = validate_session_coverage(prices.loc[prior_close:end].index, calendar, end=end)
     daily_returns = returns.loc[start:end]
     portfolio = calculate_portfolio_returns(daily_returns, config["weights"])
     volatility, sharpe, drawdown = calculate_metrics(portfolio)
@@ -87,6 +92,7 @@ def run_experiment(config_path):
         "schema_version": 1,
         "experiment": config,
         "snapshot_sha256": hashlib.sha256(snapshot).hexdigest(),
+        "session_coverage": coverage,
         "evaluation": {
             "first_return_date": portfolio.index[0].date().isoformat(),
             "last_return_date": portfolio.index[-1].date().isoformat(),

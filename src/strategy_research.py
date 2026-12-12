@@ -11,7 +11,7 @@ import re
 from .backtest import DEFAULT_STARTING_CAPITAL, run_backtest
 from .portfolio import RISK_FREE_RATE, TRADING_DAYS_PER_YEAR
 from .research import code_version, read_snapshot
-from .research_inputs import read_config
+from .research_inputs import configured_session_calendar, read_config, validate_session_coverage
 from .strategy import DEFAULT_LONG_WINDOW, DEFAULT_SHORT_WINDOW
 
 PRICE_BASIS = "unadjusted_no_corporate_actions"
@@ -51,7 +51,7 @@ def run_strategy_experiment(config_path):
     required = {"snapshot", "ticker", "currency", "price_basis"}
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Experiment configuration requires: {', '.join(sorted(required))}.")
-    unknown = config.keys() - required - EXECUTION_DEFAULTS.keys()
+    unknown = config.keys() - required - EXECUTION_DEFAULTS.keys() - {"session_calendar"}
     if unknown:
         raise ValueError(f"Unknown strategy configuration fields: {', '.join(sorted(unknown))}.")
     if config["price_basis"] != PRICE_BASIS:
@@ -73,10 +73,13 @@ def run_strategy_experiment(config_path):
         raise ValueError("Strategy snapshot must have Date, Open, and Close columns.")
     result = run_backtest(bars, **settings)
     dates = result.strategy.daily.index
+    calendar = configured_session_calendar(config, config_path)
+    coverage = validate_session_coverage(result.signals.index, calendar, end=settings["end"])
     return {
         "schema_version": 1,
         "experiment": config | settings,
         "snapshot_sha256": hashlib.sha256(snapshot).hexdigest(),
+        "session_coverage": coverage,
         "evaluation": {
             "first_session": dates[0].date().isoformat(),
             "last_session": dates[-1].date().isoformat(),

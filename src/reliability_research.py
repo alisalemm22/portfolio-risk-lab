@@ -9,11 +9,18 @@ from pathlib import Path
 import platform
 import re
 
+import pandas as pd
+
 from .backtest import DEFAULT_STARTING_CAPITAL
 from .portfolio import RISK_FREE_RATE, TRADING_DAYS_PER_YEAR
 from .reliability import run_development, run_holdout
 from .research import code_version, read_snapshot
-from .research_inputs import decode_json, read_config
+from .research_inputs import (
+    configured_session_calendar,
+    decode_json,
+    read_config,
+    validate_session_coverage,
+)
 from .strategy_research import PRICE_BASIS
 
 
@@ -46,7 +53,7 @@ def _development_report(config_path):
     required = SNAPSHOT_FIELDS | REQUIRED_SETTINGS | set(HOLDOUT_BOUNDS)
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Development configuration requires: {', '.join(sorted(required))}.")
-    unknown = config.keys() - required - DEFAULT_SETTINGS.keys()
+    unknown = config.keys() - required - DEFAULT_SETTINGS.keys() - {"session_calendar"}
     if unknown:
         raise ValueError(f"Unknown development configuration fields: {', '.join(sorted(unknown))}.")
     if config["price_basis"] != PRICE_BASIS:
@@ -65,16 +72,31 @@ def _development_report(config_path):
     bars = _read_bars(snapshot)
     if bars.empty or not bars.index[-1].date() < holdout_start < holdout_end:
         raise ValueError("Holdout start and end must be ordered after the development snapshot.")
+    calendar = configured_session_calendar(config, config_path)
+    coverage = validate_session_coverage(bars.index, calendar)
+    planned_holdout = None
+    if calendar is not None:
+        sessions = calendar[(calendar > bars.index[-1]) & (calendar <= pd.Timestamp(holdout_end))]
+        planned_holdout = [session.date().isoformat() for session in sessions]
+        if (
+            not planned_holdout
+            or len(planned_holdout) != config["holdout_sessions"]
+            or planned_holdout[0] != config["holdout_start"]
+            or planned_holdout[-1] != config["holdout_end"]
+        ):
+            raise ValueError("Session calendar must provide the frozen holdout dates and session count immediately after development.")
     core_settings = REQUIRED_SETTINGS | DEFAULT_SETTINGS.keys()
     settings = DEFAULT_SETTINGS | {key: value for key, value in config.items()
                                   if key in core_settings}
     result = run_development(bars, **settings)
     result["frozen"].update({key: config[key] for key in HOLDOUT_BOUNDS})
+    result["frozen"]["planned_session_dates"] = planned_holdout
     report = {
         "schema_version": 1,
         "stage": "development",
         "experiment": config | settings,
         "development_snapshot_sha256": hashlib.sha256(snapshot).hexdigest(),
+        "session_coverage": coverage,
         "assumptions": {
             "signal_time": "session_close",
             "execution_time": "next_available_open",
@@ -99,12 +121,12 @@ def _development_report(config_path):
         },
         **result,
     }
-    return report, bars
+    return report, bars, calendar
 
 
 def run_development_experiment(config_path):
     """Create the saved report before accessing the separate holdout."""
-    report, _ = _development_report(config_path)
+    report, _, _ = _development_report(config_path)
     return report
 
 
@@ -112,7 +134,7 @@ def run_holdout_experiment(config_path, development_path, holdout_path):
     """Verify the freeze, then score a separate later snapshot."""
     development_bytes = Path(development_path).read_bytes()
     frozen_report = decode_json(development_bytes)
-    reproduced, development_bars = _development_report(config_path)
+    reproduced, development_bars, calendar = _development_report(config_path)
     if frozen_report != reproduced:
         raise ValueError("Saved development report does not match the current inputs, code, and results.")
 
@@ -123,6 +145,7 @@ def run_holdout_experiment(config_path, development_path, holdout_path):
             or holdout_bars.index[0].date().isoformat() != frozen["holdout_start"]
             or holdout_bars.index[-1].date().isoformat() != frozen["holdout_end"]):
         raise ValueError("Holdout snapshot must begin and end on the frozen dates.")
+    coverage = validate_session_coverage(development_bars.index[-1:].append(holdout_bars.index), calendar)
     execution = {key: frozen_report["experiment"][key] for key in EXECUTION_FIELDS}
     result = run_holdout(development_bars, holdout_bars, frozen, **execution)
     return {
@@ -132,6 +155,7 @@ def run_holdout_experiment(config_path, development_path, holdout_path):
         "development_snapshot_sha256": frozen_report["development_snapshot_sha256"],
         "development_report_sha256": hashlib.sha256(development_bytes).hexdigest(),
         "holdout_snapshot_sha256": hashlib.sha256(holdout_bytes).hexdigest(),
+        "session_coverage": coverage,
         "assumptions": frozen_report["assumptions"],
         "code": frozen_report["code"],
         "dependencies": frozen_report["dependencies"],
