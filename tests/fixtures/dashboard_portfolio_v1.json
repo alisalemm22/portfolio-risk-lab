@@ -1,0 +1,16 @@
+{
+  "snapshot": "dashboard_portfolio_v1.csv",
+  "start": "2024-02-02",
+  "end": "2024-05-03",
+  "currency": "USD",
+  "price_adjustment": "split_and_dividend_adjusted_close",
+  "weights": {
+    "ALP": 0.35,
+    "BRV": 0.25,
+    "CRN": 0.23,
+    "DYN": 0.17
+  },
+  "provenance": {
+    "source": "Hand-generated synthetic dashboard prices; dates are synthetic sessions."
+  }
+}

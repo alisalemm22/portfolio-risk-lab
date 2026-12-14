@@ -124,6 +124,9 @@ def portfolio(request: PortfolioRequest) -> Analysis:
     return Analysis(
         results={
             "daily_returns": {day.date().isoformat(): float(value) for day, value in daily.items()},
+            "cumulative_returns": {prior.date().isoformat(): 0.0} | {
+                day.date().isoformat(): float(value) for day, value in cumulative.items()
+            },
             "cumulative_return": float(cumulative.iloc[-1]),
             "annualized_volatility": float(volatility),
             "sharpe_ratio": None if sharpe is None else float(sharpe),
@@ -240,6 +243,7 @@ def market_demos(fixtures: Path) -> list[tuple[str, str, dict]]:
     demos = []
     for slug, route, basename in (
         ("portfolio", "/portfolio", "portfolio_v1"),
+        ("portfolio-lab", "/portfolio", "dashboard_portfolio_v1"),
         ("attribution", "/risk/attribution", "attribution_v1"),
         ("historical-stress", "/stress/historical", "stress_v1"),
     ):
