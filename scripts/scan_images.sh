@@ -40,16 +40,8 @@ for service in api dashboard; do
     --scanners vuln --list-all-pkgs --format json > "$scan"
   rm "$scratch/image.tar"
   printf '\n%s vulnerability totals\n' "$service"
-  jq -e '[.Results[].Vulnerabilities[]?] | group_by(.Severity) |
-    map({severity: .[0].Severity, count: length,
-         fixable: (map(select((.FixedVersion // "") != "")) | length)})' "$scan"
-  if ! jq -e '[.Results[].Vulnerabilities[]? |
-    select((.Severity == "HIGH" or .Severity == "CRITICAL") and ((.FixedVersion // "") != ""))] |
-    length == 0' "$scan" > /dev/null; then
-    printf '%s has fixable high or critical vulnerabilities. Review %s.\n' "$service" "$scan" >&2
-    jq -r '.Results[].Vulnerabilities[]? |
-      select((.Severity == "HIGH" or .Severity == "CRITICAL") and ((.FixedVersion // "") != "")) |
-      [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' "$scan"
+  if ! python3 scripts/image_scan_summary.py "$scan"; then
+    printf '%s did not pass the release scan policy. Review %s.\n' "$service" "$scan" >&2
     status=1
   fi
 done

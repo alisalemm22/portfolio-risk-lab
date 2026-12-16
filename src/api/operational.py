@@ -14,6 +14,7 @@ from uuid import uuid4
 from starlette.datastructures import MutableHeaders
 from starlette.responses import Response
 
+from ..research_inputs import decode_json
 from .errors import error_response
 
 
@@ -204,7 +205,7 @@ class AnalysisExecutor:
                 if not separator or code not in (b"200", b"422", b"500"):
                     raise WorkerFailure
                 try:
-                    valid_object = isinstance(json.loads(result), dict)
+                    valid_object = isinstance(decode_json(result), dict)
                 except (ValueError, RecursionError) as error:
                     raise WorkerFailure from error
                 if not valid_object:
