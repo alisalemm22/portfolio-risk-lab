@@ -1,8 +1,8 @@
-# Integration preflight for PRs #1–#10 and Phase 5B
+# Integration preflight for PRs #1–#11 and Phase 5C
 
 ## Verified state
 
-All ten existing PRs are open. GitHub reported each as clean and mergeable against its current base. The remote branch tips and the PR base and head commits matched. The local commit graph confirms a single ancestor chain from `main` through Phase 5A. No PR or branch settings were changed.
+The earlier preflight verified PRs #1 through #10 and their stacked base commits. Phase 5C verified the open PR #11 head against its remote branch and confirmed all 205 offline tests passed on that exact commit. The local commit graph extends the stack through Phase 5B.
 
 | PR | Current base branch and commit | Head branch and commit | GitHub checks |
 |---|---|---|---|
@@ -16,16 +16,17 @@ All ten existing PRs are open. GitHub reported each as clean and mergeable again
 | [#8](https://github.com/alisalemm22/portfolio-risk-lab/pull/8) | `research/phase-3a-factor-stress` at `3d2edc6a7dc4b5a19afb966f1f80094af8d82ff0` | `research/phase-3b-reverse-stress` at `139c876f4eedb1ab4d5975437f4aad4c37ee82a5` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49010180632/job/150747186158) |
 | [#9](https://github.com/alisalemm22/portfolio-risk-lab/pull/9) | `research/phase-3b-reverse-stress` at `139c876f4eedb1ab4d5975437f4aad4c37ee82a5` | `research/phase-4-etf-exposure` at `7de29c44fd24310cdce3b72067eb8329118a2fcd` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49012336368/job/150754360771) |
 | [#10](https://github.com/alisalemm22/portfolio-risk-lab/pull/10) | `research/phase-4-etf-exposure` at `7de29c44fd24310cdce3b72067eb8329118a2fcd` | `application/phase-5a-api` at `3394028e662326a9460cd7a65e0326162d2f5092` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49214505929/job/151401679586) |
+| [#11](https://github.com/alisalemm22/portfolio-risk-lab/pull/11) | `application/phase-5a-api` at `3394028e662326a9460cd7a65e0326162d2f5092` | `application/phase-5b-dashboard` at `241fea511585b3f09ff6e94f902cfa79992843d5` | [205 offline tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49341215815/job/151836693608) |
 
 The Phase 5A baseline rerun at the Phase 4 tip passed all 157 offline tests. The repository permits merge commits and has automatic branch deletion disabled. GitHub reported no required status checks on `main` at preflight, so verify each review and test result before merging. PRs #1–#3 have no GitHub check runs listed.
 
-Phase 5B starts from the exact PR #10 head on `application/phase-5b-dashboard`. This preflight snapshot precedes publication of its PR. Check the Phase 5B PR's base, head, diff, and CI again before integration.
+Phase 5C starts from the exact PR #11 head on `application/phase-5c-deployment`. Phase 6 should refresh the stack's mergeability, CI, and cumulative diff before proposing integration.
 
 ## Sequence after explicit approval
 
 1. Start with PR #1 against `main`. Check the current base, expected phase-only diff, reviews, and offline suite. Use a merge commit to keep the original head commit in `main`'s history.
 2. Verify that `main` contains the approved head. Retarget only the immediate child to `main`. Check that its commit list and three-dot diff still contain only that phase, and rerun its tests and fixture commands on the proposed merged result. Keep the other PR bases and branches in place during review.
-3. Repeat for PRs #2 through #10 in numerical order. Phase 5B can follow under separate approval once Phase 5A is integrated. The workflow introduced in PR #4 applies from that point. Preserve the historical branches and verify a fresh check on every retargeted PR.
+3. Repeat in dependency order through PR #11, with Phase 5C following Phase 5B. Preserve the historical branches, verify a fresh check on each retargeted PR, and run the container and browser checks on the proposed integrated Phase 5C revision.
 
 Use `git merge-base --is-ancestor <approved-head> <current-main>`, `git log --oneline <current-main>..<child-head>`, and `git diff --stat <current-main>...<child-head>` to inspect the ancestry and scope. If a squash or rebase merge is chosen, the original parent commit ID changes. Prepare a separate rebased child branch that replays only the commits after its original parent tip onto the new `main`. Verify the phase-only diff and tests there, then coordinate any proposed replacement or update of the PR under explicit approval. Direct retargeting after a squash can display earlier phases again or create conflicts.
 
@@ -45,3 +46,4 @@ There were no merge conflicts or suite regressions on the reviewed stack. Retarg
 | ETF look-through and shocks | PR #9 uses stable issuer identifiers, a disclosure cutoff and bounded fund expansion. Check reconciliation of identified, unresolved and non-equity allocations and the handling of issuer overrides in sector shocks. Partial coverage affects the interpretation of overlap and portfolio P&L. ETF snapshots need separate effective and publication dates for point-in-time use. |
 | Phase 5A API and environment | PR #10 adds the API and a Python 3.12 dependency lock. Install `requirements-lock.txt`, then verify both CLI and API tests without provider access. Check the versioned OpenAPI contract, frozen holdout verification, strict in-memory validation, and consistency between API and direct engine results. Keep restricted provider data outside the repository. |
 | Phase 5B dashboard | Install the updated lock file and rerun the offline suite, including Streamlit tests. Start both services locally, verify the dashboard's fixed API origin, and run the dashboard smoke check. Exercise synthetic demos, bounded uploads, recovery when the backend is unavailable, and development followed by frozen holdout scoring. Check that downloaded reports retain calculation and provenance data while excluding freeze tokens and credentials. |
+| Phase 5C deployment | Build both pinned images and validate their loopback and private network bindings. Run offline, container parity, and browser tests and review dependency and image scans. Check process deadlines, worker cleanup, backpressure, restart recovery, and ability to score a freeze after restarting with the same key. Compare financial fields and snapshot hashes across the source and container paths. [Deployment guide](deployment.md) |

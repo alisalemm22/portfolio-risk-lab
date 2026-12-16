@@ -741,3 +741,12 @@ The dashboard uses the existing FastAPI endpoints and starts with a
 bundled synthetic portfolio. For startup commands, CSV and JSON formats,
 verified screenshots, and browser smoke instructions, see the
 [dashboard handover](docs/dashboard.md).
+
+## Containerized local demonstration
+
+Phase 5C packages the existing FastAPI and Streamlit services as restricted,
+non-root containers. With Docker Compose installed, run
+`docker compose up --build --wait` and open `http://127.0.0.1:8501`.
+The research API stays on a private network. The
+[deployment guide](docs/deployment.md) covers persistent signing keys,
+controlled access, resource limits, and reproducibility checks.
