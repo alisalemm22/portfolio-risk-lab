@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import copy
 from datetime import date, timedelta
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from urllib.parse import quote
@@ -12,6 +13,8 @@ import httpx
 from fastapi.testclient import TestClient
 
 from src.api.app import create_app
+from src.api.operational import AnalysisExecutor, LOGGER
+from src.api.settings import ApiSettings
 
 
 PREFIX = "/api/v1"
@@ -128,12 +131,24 @@ class APIBoundaryTests(unittest.TestCase):
 
     def test_unexpected_engine_errors_do_not_expose_internal_paths_or_secrets(self):
         private_detail = "/server/private/secret-key.json"
-        with patch("src.api.market.get_daily_returns", side_effect=RuntimeError(private_detail)):
-            response = self.client.post(PORTFOLIO, json=self.portfolio)
+        worker = """
+import sys
+from unittest.mock import patch
+from src.api.operational_worker import main
+
+with patch("src.api.market.get_daily_returns", side_effect=RuntimeError(sys.argv[1])):
+    raise SystemExit(main())
+"""
+        settings = ApiSettings()
+        executor = AnalysisExecutor(settings, command=(sys.executable, "-c", worker, private_detail))
+        with TestClient(create_app(settings, executor=executor)) as client, self.assertLogs(LOGGER) as logs:
+            response = client.post(PORTFOLIO, json=self.portfolio)
         error = self.assert_error(response, 500)
         self.assertEqual(error["code"], "internal_error")
         self.assertEqual(error["details"], [])
         self.assertNotIn(private_detail, response.text)
+        self.assertNotIn(private_detail, " ".join(logs.output))
+        self.assertTrue(response.headers["X-Request-ID"])
 
     def test_user_path_and_url_sources_are_rejected_without_reading_or_fetching(self):
         with tempfile.TemporaryDirectory() as directory:

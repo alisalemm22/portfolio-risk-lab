@@ -1,14 +1,14 @@
 """Public error contracts and strict JSON validation at the transport boundary."""
 
+import asyncio
+
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
 from ..research_inputs import decode_json
-
-
-MAX_JSON_DEPTH = 32
+from .settings import MAX_JSON_DEPTH, MAX_REQUEST_BODY_TIMEOUT_SECONDS
 
 
 def _validate_body(body):
@@ -81,17 +81,23 @@ class StrictJsonBoundary:
                 return
 
         body = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(body) + len(chunk) > self.max_body_bytes:
-                await error_response(413, "request_too_large", "Request exceeds the body limit.")(scope, receive, send)
-                return
-            body.extend(chunk)
-            if not message.get("more_body", False):
-                break
+        try:
+            async with asyncio.timeout(MAX_REQUEST_BODY_TIMEOUT_SECONDS):
+                while True:
+                    message = await receive()
+                    if message["type"] == "http.disconnect":
+                        return
+                    chunk = message.get("body", b"")
+                    if len(body) + len(chunk) > self.max_body_bytes:
+                        await error_response(413, "request_too_large", "Request exceeds the body limit.")(scope, receive, send)
+                        return
+                    body.extend(chunk)
+                    if not message.get("more_body", False):
+                        break
+        except TimeoutError:
+            scope.setdefault("state", {})["operation_event"] = "request_timeout"
+            await error_response(408, "request_timeout", "Request upload exceeded its time limit.")(scope, receive, send)
+            return
         if body:
             if not (content_type == b"application/json"
                     or content_type.startswith(b"application/") and content_type.endswith(b"+json")):

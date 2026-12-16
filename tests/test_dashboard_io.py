@@ -95,6 +95,44 @@ class ApiClientTests(unittest.TestCase):
             with self.subTest(content=response.text), self.assertRaises(ApiError):
                 self.client(lambda _request: response).analyze("/portfolio", {})
 
+    def test_operational_errors_explain_recovery_without_echoing_sensitive_messages(self):
+        marker = "private response and signing data"
+        for status, code, expected in (
+            (422, "invalid_holdout_freeze", "Rerun development"),
+            (429, "analysis_rate_limited", "rate limit"),
+            (503, "analysis_overloaded", "analysis capacity"),
+            (503, "analysis_worker_failed", "worker stopped"),
+            (504, "analysis_timeout", "execution deadline"),
+        ):
+            calls = []
+
+            def status_response(request):
+                calls.append(request)
+                return httpx.Response(
+                    status, json={"error": {"code": code, "message": marker}},
+                    headers={"X-Request-ID": "a" * 32},
+                )
+
+            with self.subTest(status=status, code=code), self.assertRaises(ApiError) as caught:
+                self.client(status_response).analyze("/portfolio", {})
+            self.assertEqual(len(calls), 1)
+            self.assertIn(expected, str(caught.exception))
+            self.assertIn("a" * 32, str(caught.exception))
+            self.assertNotIn(marker, str(caught.exception))
+
+    def test_interrupted_connection_and_untrusted_request_identifier_are_safe(self):
+        def interrupted(request):
+            raise httpx.RemoteProtocolError("private server data", request=request)
+
+        with self.assertRaisesRegex(ApiError, "interrupted") as caught:
+            self.client(interrupted).analyze("/portfolio", {})
+        self.assertEqual(caught.exception.code, "backend_unavailable")
+        self.assertNotIn("private server data", str(caught.exception))
+        failing = httpx.Response(504, headers={"X-Request-ID": "private server data"})
+        with self.assertRaises(ApiError) as caught:
+            self.client(lambda _request: failing).analyze("/portfolio", {})
+        self.assertNotIn("private server data", str(caught.exception))
+
     def test_payload_and_stream_limits_are_enforced(self):
         def unexpected(_request):
             self.fail("Oversized or nonfinite payload reached the API transport")

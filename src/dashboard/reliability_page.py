@@ -13,12 +13,14 @@ from src.api.schemas import DailyTable
 from src.api.strategies import FreezeToken
 from src.dashboard.client import ApiError
 from src.dashboard.data_io import read_upload, report_json
+from src.dashboard.downloads import download_report
 from src.dashboard.visuals import PALETTE, basis_points, number, percent, plot, table
 
 
 HOLDOUT_PATH = "/strategy/walk-forward/holdout"
 HOLDOUT_FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "reliability_v1_holdout.csv"
 HOLDOUT_SCORE = "reliability_holdout_score"
+REJECTED_FREEZE = "reliability_rejected_freeze"
 MAX_HOLDOUT_UPLOAD = 1024 * 1024
 FREEZE_TOKEN_SCHEMA = TypeAdapter(FreezeToken)
 
@@ -270,8 +272,8 @@ def _holdout_result(report):
                 costs, key="holdout_cost_table", percent_columns=("Strategy net return", "Benchmark net return"),
                 money_columns=("Strategy trading costs",), currency=currency,
             )
-    st.download_button("Download holdout JSON", report_json(report), "holdout-report.json", "application/json",
-                       key="holdout_json_download")
+    download_report("Download holdout JSON", report_json(report), filename="holdout-report.json",
+                    mime="application/json", key="holdout_json_download")
     return {"holdout_metrics": metrics, "holdout_costs": costs}
 
 
@@ -290,6 +292,9 @@ def render_holdout(report, client, development_payload, *, frozen_valid):
         st.error("The backend returned an invalid holdout freeze. Rerun development before scoring.")
         return {}
     freeze_id = sha256(token.encode("ascii")).hexdigest()
+    if st.session_state.get(REJECTED_FREEZE) == freeze_id:
+        st.info("Rerun development to obtain a fresh holdout freeze.")
+        return {}
     frozen = result["frozen"]
     selected = frozen["selected"]["parameters"]
     st.caption(
@@ -343,7 +348,10 @@ def render_holdout(report, client, development_payload, *, frozen_valid):
             st.session_state[HOLDOUT_SCORE] = cached
         except ApiError as error:
             st.error(str(error))
-            st.caption("After a backend restart or rejected freeze, rerun development before scoring the holdout.")
+            if error.code == "invalid_holdout_freeze":
+                st.session_state[REJECTED_FREEZE] = freeze_id
+            elif error.status_code == 422:
+                st.caption("Check the holdout observations. If the freeze was rejected, rerun development.")
         except (OSError, UnicodeError, ValueError):
             st.error("The bundled holdout observations could not be loaded.")
     if cached:

@@ -208,15 +208,19 @@ def development(request, signing_key):
     )
 
 
+class InvalidHoldoutFreeze(ValueError):
+    """A signed freeze failed verification for this development run."""
+
+
 def holdout(request, signing_key):
     """Authenticate and reproduce the freeze before running holdout prices."""
     original = request.development
     expected_hash, signature = request.freeze_token.split(".")
     if not hmac.compare_digest(signature, _freeze_signature(original, expected_hash, signing_key)):
-        raise ValueError("Freeze token does not match the development request.")
+        raise InvalidHoldoutFreeze("Freeze token does not match the development request.")
     result, development_bars, development_coverage = _development(original)
     if not hmac.compare_digest(expected_hash, digest(result)):
-        raise ValueError("Freeze token does not match the reproduced development results.")
+        raise InvalidHoldoutFreeze("Freeze token does not match the reproduced development results.")
 
     held = _prices(request.holdout_prices)
     frozen = result["frozen"]
