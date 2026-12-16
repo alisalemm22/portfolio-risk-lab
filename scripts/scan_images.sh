@@ -47,6 +47,9 @@ for service in api dashboard; do
     select((.Severity == "HIGH" or .Severity == "CRITICAL") and ((.FixedVersion // "") != ""))] |
     length == 0' "$scan" > /dev/null; then
     printf '%s has fixable high or critical vulnerabilities. Review %s.\n' "$service" "$scan" >&2
+    jq -r '.Results[].Vulnerabilities[]? |
+      select((.Severity == "HIGH" or .Severity == "CRITICAL") and ((.FixedVersion // "") != "")) |
+      [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion, .FixedVersion] | @tsv' "$scan"
     status=1
   fi
 done

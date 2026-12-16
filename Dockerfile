@@ -1,27 +1,40 @@
-FROM python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS python-base
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
+
+# Apply the signed Debian security releases published after this base image.
+RUN --mount=type=secret,id=pip_ca,mode=0444 \
+    set -eu; \
+    sed -i '/^URIs:/s|http://|https://|g' /etc/apt/sources.list.d/debian.sources; \
+    if [ -f /run/secrets/pip_ca ]; then set -- -o Acquire::https::CaInfo=/run/secrets/pip_ca; fi; \
+    apt-get "$@" update; \
+    DEBIAN_FRONTEND=noninteractive apt-get "$@" install -y --no-install-recommends --only-upgrade \
+      libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 \
+      libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
+      openssl-provider-legacy=3.5.10-1~deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1; \
+    rm -rf /var/lib/apt/lists/*
 
 FROM python-base AS dependency-builder
 COPY requirements-lock.txt /build/requirements-lock.txt
-RUN python -m venv /opt/lab
-ENV PATH="/opt/lab/bin:$PATH"
+RUN python -m venv --without-pip /opt/lab
 
 FROM dependency-builder AS api-dependencies
 RUN --mount=type=secret,id=pip_ca \
     if [ -f /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \
-    && pip install --no-cache-dir --no-compile --only-binary=:all: \
+    && python -m pip --python /opt/lab/bin/python install --no-cache-dir --no-compile --only-binary=:all: \
       --constraint /build/requirements-lock.txt fastapi numpy pandas scipy uvicorn yfinance \
-    && pip check
+    && python -m pip --python /opt/lab/bin/python check
 
 FROM dependency-builder AS dashboard-dependencies
 RUN --mount=type=secret,id=pip_ca \
     if [ -f /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \
-    && pip install --no-cache-dir --no-compile --only-binary=:all: \
+    && python -m pip --python /opt/lab/bin/python install --no-cache-dir --no-compile --only-binary=:all: \
       --constraint /build/requirements-lock.txt httpx pandas plotly pydantic scipy streamlit yfinance \
-    && pip check
+    && python -m pip --python /opt/lab/bin/python check
 
 FROM python-base AS service-base
 RUN groupadd --gid 10001 lab \
-    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin lab
+    && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin lab \
+    && python -m pip uninstall --yes pip \
+    && rm -rf /usr/local/lib/python3.12/ensurepip
 ENV PATH="/opt/lab/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \

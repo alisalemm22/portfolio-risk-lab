@@ -10,8 +10,9 @@ docker compose ps
 ```
 
 Open `http://127.0.0.1:8501`. The repository includes all data for the
-synthetic examples. The first build pulls base images and installs locked
-packages. The running demonstration requires no market-data network access.
+synthetic examples. The first build pulls the pinned Python image and
+installs locked Python packages and pinned updates from Debian's signed
+security repository. The demonstration requires no market-data network access.
 Use `docker compose down` to stop it. Set `PORTFOLIO_DASHBOARD_PORT` if
 another service occupies port 8501.
 
@@ -233,6 +234,8 @@ Run `bash scripts/scan_images.sh <report-directory>` after building
 to obtain Trivy reports. The image check flags fixable high or critical
 findings. Reported severity and fix availability depend on the advisory
 database at scan time. Review unfixed findings and exposure separately.
+When Debian supersedes one of the pinned OS package versions, update the
+pin or rebuild from a newer verified base and rerun the deployment checks.
 
 Portfolio analytics and historical replay use adjusted closes. Strategy
 execution requires unadjusted, corporate-action-free bars and preserves

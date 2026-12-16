@@ -20,7 +20,7 @@ The earlier preflight verified PRs #1 through #10 and their stacked base commits
 
 The Phase 5A baseline rerun at the Phase 4 tip passed all 157 offline tests. The repository permits merge commits and has automatic branch deletion disabled. GitHub reported no required status checks on `main` at preflight, so verify each review and test result before merging. PRs #1–#3 have no GitHub check runs listed.
 
-Phase 5C starts from the exact PR #11 head on `application/phase-5c-deployment`. Phase 6 should refresh the stack's mergeability, CI, and cumulative diff before proposing integration.
+Phase 5C starts from the exact PR #11 head on `application/phase-5c-deployment`. Phase 6 should refresh the stack's mergeability, CI, and cumulative diff before proposing integration. [Phase 5C PR #12](https://github.com/alisalemm22/portfolio-risk-lab/pull/12)
 
 ## Sequence after explicit approval
 
