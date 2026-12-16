@@ -158,7 +158,11 @@ Calibrate limits against realistic workloads before using a slower host
 or increasing concurrent memory-heavy calculations. The dashboard
 waits long enough to receive the server's timeout response and uses
 bounded transport timeouts. An HTTP timeout by itself provides no CPU
-cancellation.
+cancellation. CI uses the same single-threaded numerical settings as the
+workers for strict direct-engine comparisons. The container parity
+check allows a numerical difference up to `1e-10` in its relative and
+absolute comparisons and compares statuses, report structure, and hashes
+exactly.
 
 ## Health and troubleshooting
 
@@ -206,11 +210,29 @@ user exports at shared HTTP media URLs or automatically retry analyses.
 3. In **Export and provenance**, download the JSON and a CSV. Inspect
    coverage, assumptions and snapshot hashes. The JSON omits the freeze
    token. CSV escapes spreadsheet formulas in untrusted text.
-4. Run `python -m scripts.container_smoke --compose-project <project>`
-   from the locked Python environment against the running Compose
-   project. This compares results with the local calculation path and
-   checks startup, privacy settings and container health. For browser
-   validation see the [dashboard handover](dashboard.md).
+4. Run the parity and browser checks from the locked Python environment
+   against the running Compose project. Use the same Compose file
+   options that you used at startup.
+
+```sh
+python -m scripts.container_smoke --compose-project portfolio-risk-lab
+python scripts/dashboard_smoke.py --compose-project portfolio-risk-lab
+```
+
+Install Playwright and Chromium as described in the
+[dashboard handover](dashboard.md). For the production overlay, add
+`--compose-file compose.yaml --compose-file compose.deploy.yaml`
+to both commands and `--persistent-freeze` to the browser command.
+The browser check briefly stops and restarts the API of the named
+project. Use a dedicated verification instance.
+
+The offline regression suite uses `python -m unittest discover -v`.
+Use `python -m pip_audit --no-deps --disable-pip -r requirements-lock.txt`
+with the CI-pinned pip-audit version for dependency advisories.
+Run `bash scripts/scan_images.sh <report-directory>` after building
+to obtain Trivy reports. The image check flags fixable high or critical
+findings. Reported severity and fix availability depend on the advisory
+database at scan time. Review unfixed findings and exposure separately.
 
 Portfolio analytics and historical replay use adjusted closes. Strategy
 execution requires unadjusted, corporate-action-free bars and preserves

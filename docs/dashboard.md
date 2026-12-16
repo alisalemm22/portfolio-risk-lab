@@ -57,7 +57,9 @@ current inputs** to submit it. Edits alone never submit an analysis.
 CSV table. The JSON retains provenance and calculation metadata while
 removing the freeze token. CSV protects text that a spreadsheet might
 interpret as a formula and retains raw numeric units. Nulls are blank in
-CSV and appear as an em dash or unavailable label in the interface.
+CSV and appear as an em dash or unavailable label in the interface. Use
+the report export controls for CSV. Table previews retain interactive
+sorting and exploration.
 
 ## Uploads and holdout
 

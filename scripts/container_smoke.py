@@ -24,7 +24,7 @@ SERVICES = {"api": (8765, 2, 768, 64), "dashboard": (8501, 1, 512, 96)}
 PROBE = """
 import json
 import sys
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 opener = build_opener(ProxyHandler({}))
@@ -41,9 +41,11 @@ def call(path, method="GET", value=None, *, headers=None, expected=200):
         response = opener.open(request, timeout=20)
     except HTTPError as error:
         response = error
+    except (OSError, URLError) as error:
+        raise SystemExit(f"Probe transport failure for {path} ({type(error).__name__}).") from None
     with response:
         if response.status != expected:
-            raise SystemExit(f"Unexpected status {response.status} for bundled probe {path}.")
+            raise SystemExit(f"Probe expected {expected} and received {response.status} for {path}.")
         return json.load(response), response.headers["X-Request-ID"]
 
 result = {
@@ -69,7 +71,7 @@ marker = fixtures["marker"]
 portfolio = result["demos"]["portfolio"]["metadata"]["request"]
 with_marker = {**portfolio, "provenance": {"kind": "synthetic", "source": marker}}
 _, result["logged_request_id"] = call("/portfolio", "POST", with_marker, headers={"X-Request-ID": marker})
-oversized, _ = call("/portfolio", "POST", {"provenance": marker * 50000}, expected=413)
+oversized, _ = call("/portfolio", "POST", {}, headers={"Content-Length": str(1024 * 1024 + 1)}, expected=413)
 result["oversize_code"] = oversized["error"]["code"]
 print(json.dumps(result, allow_nan=False))
 """
@@ -222,10 +224,16 @@ def main():
             inspect_service(compose, service, common)
         print("Both containers are healthy, non-root, read-only and resource-limited. Only the dashboard is published.")
         prices = strategy_holdout_demo_prices(FIXTURES)
-        observed = json.loads(command(
-            [*compose, "exec", "-T", "dashboard", "python", "-c", PROBE],
-            stdin=json.dumps({"holdout": prices, "marker": PRIVATE}),
-        ))
+        try:
+            observed = json.loads(command(
+                [*compose, "exec", "-T", "dashboard", "python", "-c", PROBE],
+                stdin=json.dumps({"holdout": prices, "marker": PRIVATE}),
+            ))
+        except subprocess.CalledProcessError as error:
+            safe_detail = next((line for line in error.stderr.splitlines() if line.startswith("Probe ")), "")
+            if safe_detail:
+                raise ValueError(safe_detail) from None
+            raise
         check(observed["live"] == {"status": "ok", "application_version": APP_VERSION}, "API liveness response differs.")
         check(observed["ready"] == {"status": "ready", "application_version": APP_VERSION}, "API readiness response differs.")
         check(observed["oversize_code"] == "request_too_large", "Oversized API request did not fail safely.")

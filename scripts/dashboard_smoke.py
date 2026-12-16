@@ -123,7 +123,9 @@ def upload_private_portfolio(page, original):
     file_input.set_input_files({
         "name": "private-portfolio-smoke.csv", "mimeType": "text/csv", "buffer": updated.getvalue().encode(),
     })
-    expect(uploader.get_by_text("private-portfolio-smoke.csv", exact=True)).to_be_visible()
+    expect(uploader.get_by_role("button", name="Remove private-portfolio-smoke.csv", exact=True)).to_be_visible()
+    expect(page.get_by_text("67 observations · first 6 displayed", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Download as CSV", exact=True)).to_have_count(0)
     page.get_by_role("tab", name="Parameters", exact=True).click()
     page.get_by_role("button", name="Run with current inputs", exact=True).click()
     expect(page.get_by_text("User-provided data · unverified provenance", exact=True)).to_be_visible(
@@ -211,7 +213,7 @@ def main():
         assert portfolio_downloads(second)[0]["results"] == original["results"]
         accessible = second.evaluate("url => fetch(url).then(response => response.ok, () => false)", private_report_url)
         assert not accessible, "A report from the first browser session was accessible from the second session."
-        expect(second.get_by_text("private-portfolio-smoke.csv", exact=True)).to_have_count(0)
+        expect(second.get_by_role("button", name="Remove private-portfolio-smoke.csv", exact=True)).to_have_count(0)
         navigate(second, "Strategy reliability")
         expect(second.get_by_text("Run the bundled demo to explore", exact=False)).to_be_visible()
         expect(second.get_by_role("button", name="Score demo holdout", exact=True)).to_have_count(0)

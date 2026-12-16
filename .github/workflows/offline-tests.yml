@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # Match the isolated API worker's numerical thread configuration.
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  NUMEXPR_NUM_THREADS: '1'
+
 jobs:
   unittest:
     runs-on: ubuntu-latest

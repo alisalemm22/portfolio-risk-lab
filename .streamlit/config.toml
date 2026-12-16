@@ -20,3 +20,5 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+disableDataExport = true
+showErrorDetails = "none"
