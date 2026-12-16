@@ -103,6 +103,19 @@ class ApiIntegrationTests(unittest.TestCase):
         self.assertAlmostEqual(report["results"]["cumulative_return"], -0.0025)
         self.assertAlmostEqual(report["results"]["max_drawdown"], -0.05)
 
+    def test_portfolio_window_preserves_results_with_unavailable_future_prices(self):
+        demo = self.dataset("portfolio")
+        supplied = deepcopy(demo["request"])
+        expected = self.report(demo["endpoint"], supplied)
+        supplied["prices"]["dates"].append("2024-01-05")
+        for values in supplied["prices"]["columns"].values():
+            values.append(None)
+        observed = self.report(demo["endpoint"], supplied)
+        self.assertEqual(observed["results"], expected["results"])
+        self.assertEqual(observed["coverage"], expected["coverage"])
+        self.assertNotEqual(observed["reproducibility"]["snapshot_sha256"],
+                            expected["reproducibility"]["snapshot_sha256"])
+
     def test_strategy_results_reuse_execution_engine_and_preserve_undefined_sharpe(self):
         demo = self.dataset("strategy-v1")
         result = self.report(demo["endpoint"], demo["request"])["results"]

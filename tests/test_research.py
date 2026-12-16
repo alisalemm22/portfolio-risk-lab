@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from src.data import get_daily_returns, load_data
-from src.portfolio import calculate_metrics, calculate_portfolio_returns
+from src.portfolio import calculate_cumulative, calculate_metrics, calculate_portfolio_returns
 from src.research import read_snapshot, run_experiment
 
 
@@ -59,6 +59,14 @@ class DataContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             get_daily_returns(pd.Series([100, 90 + 3j]))
 
+    def test_rounded_total_loss_and_overflow_are_explicit(self):
+        with self.assertRaisesRegex(ValueError, "-100%"):
+            get_daily_returns(pd.Series([1.0, 1e-30, 1.0]))
+        unrepresentable_growth = pd.Series([1e180, 1e180])
+        for calculate in (calculate_cumulative, calculate_metrics):
+            with self.subTest(calculate=calculate.__name__), self.assertRaisesRegex(ValueError, "precision"):
+                calculate(unrepresentable_growth)
+
     def test_invalid_ticker_keys_and_weights_fail_clearly(self):
         returns = pd.DataFrame({"AAA": [0.1, -0.1]})
         for weights, message in (({1: 1}, "ticker symbols"), ({"AAA": True}, "numeric fractions"),
@@ -68,6 +76,19 @@ class DataContractTests(unittest.TestCase):
 
 
 class ResearchRunTests(unittest.TestCase):
+    def test_outside_window_prices_do_not_change_results(self):
+        reference = run_experiment(FIXTURE)
+        header, *scored = FIXTURE.with_suffix(".csv").read_text().splitlines()
+        with tempfile.TemporaryDirectory() as folder:
+            snapshot = Path(folder) / "window.csv"
+            snapshot.write_text("\n".join([header, "2023-12-29,,100", *scored, "2024-01-05,,100"]) + "\n")
+            config = Path(folder) / "window.json"
+            config.write_text(json.dumps(reference["experiment"] | {"snapshot": snapshot.name}))
+            observed = run_experiment(config)
+        self.assertEqual(observed["results"], reference["results"])
+        self.assertEqual(observed["session_coverage"], reference["session_coverage"])
+        self.assertNotEqual(observed["snapshot_sha256"], reference["snapshot_sha256"])
+
     @patch("src.data.yf.download", side_effect=AssertionError("Offline runner called Yahoo"))
     def test_fixture_matches_hand_calculation_and_repeats(self, _download):
         first = run_experiment(FIXTURE)

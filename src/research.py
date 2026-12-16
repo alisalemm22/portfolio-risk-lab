@@ -13,7 +13,7 @@ import subprocess
 
 import pandas as pd
 
-from .data import PRICE_ADJUSTMENT_POLICY, get_daily_returns
+from .data import PRICE_ADJUSTMENT_POLICY, closing_prices_for_window, get_daily_returns
 from .portfolio import (
     RISK_FREE_RATE,
     TRADING_DAYS_PER_YEAR,
@@ -81,14 +81,10 @@ def run_experiment(config_path):
         raise ValueError("Snapshot must be a path to a local CSV file.")
 
     snapshot = (config_path.parent / config["snapshot"]).read_bytes()
-    prices = read_snapshot(snapshot)
-    returns = get_daily_returns(prices)
-    if start <= prices.index[0] or end > prices.index[-1]:
-        raise ValueError("Snapshot must include a closing price before start and cover the end date.")
+    prices = closing_prices_for_window(read_snapshot(snapshot), start, end)
     calendar = configured_session_calendar(config, config_path)
-    prior_close = prices.index[prices.index.searchsorted(start) - 1]
-    coverage = validate_session_coverage(prices.loc[prior_close:end].index, calendar, end=end)
-    daily_returns = returns.loc[start:end]
+    coverage = validate_session_coverage(prices.index, calendar, end=end)
+    daily_returns = get_daily_returns(prices)
     portfolio = calculate_portfolio_returns(daily_returns, config["weights"])
     volatility, sharpe, drawdown = calculate_metrics(portfolio)
     cumulative = calculate_cumulative(portfolio)
