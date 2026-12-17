@@ -231,9 +231,11 @@ The offline regression suite uses `python -m unittest discover -v`.
 Use `python -m pip_audit --no-deps --disable-pip -r requirements-lock.txt`
 with the CI-pinned pip-audit version for dependency advisories.
 Run `bash scripts/scan_images.sh <report-directory>` after building
-to obtain Trivy reports. The image check flags fixable high or critical
-findings. Reported severity and fix availability depend on the advisory
-database at scan time. Review unfixed findings and exposure separately.
+to obtain Trivy reports. The image check blocks all critical findings
+and high findings with a listed fix. CI archives the complete reports for
+90 days. Reported severity and fix availability depend on the advisory
+database at scan time. See the [security audit](security-audit.md) for the
+package-level exposure review.
 When Debian supersedes one of the pinned OS package versions, update the
 pin or rebuild from a newer verified base and rerun the deployment checks.
 

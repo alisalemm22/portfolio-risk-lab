@@ -162,7 +162,7 @@ leave the application dependency lock intact. See the
 
 ## Verified screenshots
 
-Captured in Chromium using the local API and bundled synthetic data.
+Captured in Chromium against the Phase 6 release-candidate API using bundled synthetic data.
 
 | Research page | Capture |
 |---|---|
