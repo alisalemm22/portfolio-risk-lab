@@ -1,0 +1,8 @@
+{
+  "snapshot": "portfolio_v1.csv",
+  "start": "2024-01-03",
+  "end": "2024-01-04",
+  "currency": "USD",
+  "price_adjustment": "split_and_dividend_adjusted_close",
+  "weights": {"AAA": 0.5, "BBB": 0.5}
+}

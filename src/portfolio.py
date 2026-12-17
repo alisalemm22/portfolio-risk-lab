@@ -3,21 +3,36 @@ from collections.abc import Mapping
 import numpy as np
 import pandas as pd
 
+TRADING_DAYS_PER_YEAR = 252
+RISK_FREE_RATE = 0.0
+
+
 def calculate_portfolio_returns(daily_returns, weights):
     """Calculate daily returns for a long-only portfolio rebalanced daily."""
     if not isinstance(weights, Mapping) or not weights:
         raise ValueError("Weights must be a nonempty mapping from ticker to weight.")
-    ticker_weights = pd.Series(weights, dtype=float)
+    if any(not isinstance(ticker, str) or not ticker.strip() for ticker in weights):
+        raise ValueError("Weight keys must be nonempty ticker symbols.")
+    if any(isinstance(weight, (bool, np.bool_)) or np.iscomplexobj(weight)
+           for weight in weights.values()):
+        raise ValueError("Weights must be real numeric fractions.")
+    ticker_weights = pd.Series(dict(weights), dtype=float)
     if not np.isfinite(ticker_weights).all() or (ticker_weights < 0).any():
         raise ValueError("Weights must be finite and non-negative.")
     if not np.isclose(ticker_weights.sum(), 1.0, rtol=0, atol=1e-9):
         raise ValueError("Weights must sum to 1.")
     if not daily_returns.columns.is_unique:
         raise ValueError("Daily return ticker columns must be unique.")
+    index = daily_returns.index
+    if index.hasnans or not index.is_unique or not index.is_monotonic_increasing:
+        raise ValueError("Daily return timestamps must be present, unique, and sorted ascending.")
     missing = ticker_weights.index.difference(daily_returns.columns)
     if len(missing):
         raise ValueError(f"Missing return data for tickers: {', '.join(missing)}")
-    selected = daily_returns.loc[:, ticker_weights.index].astype(float)
+    selected = daily_returns.loc[:, ticker_weights.index]
+    if np.iscomplexobj(selected.to_numpy()):
+        raise ValueError("Daily returns must be real numbers.")
+    selected = selected.astype(float)
     if len(selected) < 2:
         raise ValueError("At least two daily returns are required.")
     if not np.isfinite(selected).all().all():
@@ -27,7 +42,12 @@ def calculate_portfolio_returns(daily_returns, weights):
     return selected.dot(ticker_weights)
 
 def calculate_metrics(portfolio_returns):
-    """Return annualized volatility, Sharpe (None if undefined), and max drawdown."""
+    """Return annualized volatility, zero-rate Sharpe, and signed max drawdown."""
+    index = portfolio_returns.index
+    if index.hasnans or not index.is_unique or not index.is_monotonic_increasing:
+        raise ValueError("Portfolio return timestamps must be present, unique, and sorted ascending.")
+    if np.iscomplexobj(portfolio_returns.to_numpy()):
+        raise ValueError("Portfolio returns must be real numbers.")
     returns = portfolio_returns.astype(float)
     if len(returns) < 2:
         raise ValueError("At least two portfolio returns are required to calculate metrics.")
@@ -36,8 +56,10 @@ def calculate_metrics(portfolio_returns):
     if (returns < -1).any():
         raise ValueError("Portfolio returns cannot be below -100%.")
 
-    volatility = 0.0 if returns.min() == returns.max() else returns.std() * np.sqrt(252)
-    sharpe = returns.mean() * 252 / volatility if volatility > 0 else None
+    daily_volatility = 0.0 if returns.min() == returns.max() else returns.std()
+    volatility = daily_volatility * np.sqrt(TRADING_DAYS_PER_YEAR)
+    annual_excess_return = returns.mean() * TRADING_DAYS_PER_YEAR - RISK_FREE_RATE
+    sharpe = annual_excess_return / volatility if volatility > 0 else None
     wealth = (1 + returns).cumprod()
     # The starting investment is worth 1 before the first return.
     rolling_max = wealth.cummax().clip(lower=1.0)
