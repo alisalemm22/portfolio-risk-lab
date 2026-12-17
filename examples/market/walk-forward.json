@@ -1,0 +1,35 @@
+{
+  "snapshot": "spy-development.csv",
+  "session_calendar": "spy-sessions.csv",
+  "ticker": "SPY",
+  "currency": "USD",
+  "price_basis": "unadjusted_no_corporate_actions",
+  "train_sessions": 14,
+  "evaluation_sessions": 5,
+  "holdout_sessions": 10,
+  "holdout_start": "2024-03-01",
+  "holdout_end": "2024-03-14",
+  "short_windows": [
+    2,
+    3
+  ],
+  "long_windows": [
+    5,
+    8
+  ],
+  "mode": "rolling",
+  "objective": "net_return",
+  "starting_capital": 10000,
+  "fee_bps": 5,
+  "slippage_bps": 5,
+  "cost_scenarios": [
+    {
+      "fee_bps": 0,
+      "slippage_bps": 0
+    },
+    {
+      "fee_bps": 10,
+      "slippage_bps": 10
+    }
+  ]
+}

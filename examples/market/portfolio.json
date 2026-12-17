@@ -1,0 +1,14 @@
+{
+  "snapshot": "prices-2024.csv",
+  "session_calendar": "sessions-2024.csv",
+  "start": "2024-01-03",
+  "end": "2024-12-31",
+  "currency": "USD",
+  "price_adjustment": "split_and_dividend_adjusted_close",
+  "weights": {
+    "AAPL": 0.3,
+    "MSFT": 0.2,
+    "SPY": 0.3,
+    "JPM": 0.2
+  }
+}

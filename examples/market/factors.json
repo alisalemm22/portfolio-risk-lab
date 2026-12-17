@@ -1,0 +1,51 @@
+{
+  "asset_snapshot": "asset-returns-2024.csv",
+  "factor_snapshot": "factor-observations-2024.csv",
+  "weights": {
+    "AAPL": 0.3,
+    "MSFT": 0.2,
+    "SPY": 0.3,
+    "JPM": 0.2
+  },
+  "currency": "USD",
+  "factor_units": {
+    "MKT": "decimal_return",
+    "TECH_TILT": "decimal_return"
+  },
+  "as_of": "2024-12-31",
+  "estimation_window": 126,
+  "sensitivity_windows": [
+    60,
+    251
+  ],
+  "initial_capital": 100000,
+  "scenarios": [
+    {
+      "name": "Market down 10%",
+      "shocks": {
+        "MKT": {
+          "value": -0.1,
+          "unit": "decimal_return"
+        }
+      }
+    },
+    {
+      "name": "Market down 8%, technology tilt down 4 points",
+      "shocks": {
+        "MKT": {
+          "value": -0.08,
+          "unit": "decimal_return"
+        },
+        "TECH_TILT": {
+          "value": -0.04,
+          "unit": "decimal_return"
+        }
+      }
+    },
+    {
+      "name": "Zero shock",
+      "shocks": {}
+    }
+  ],
+  "session_calendar": "sessions-2024.csv"
+}

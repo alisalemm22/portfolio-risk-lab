@@ -43,7 +43,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
           MPLBACKEND: Agg
       - name: Reproduce offline CLI examples
-        run: bash scripts/reproduce_offline.sh "$RUNNER_TEMP/portfolio-offline-reports"
+        run: |
+          bash scripts/reproduce_offline.sh "$RUNNER_TEMP/portfolio-offline-reports"
+          python scripts/check_financial_examples.py "$RUNNER_TEMP/portfolio-offline-reports"
 
   containers:
     runs-on: ubuntu-latest
