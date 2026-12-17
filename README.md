@@ -724,3 +724,12 @@ market holdings in the fixtures and no Apple, Microsoft, JPMorgan, or
 SPY/QQQ market overlap estimates. Use an issuer release or a documented
 regulatory filing and a validated issuer crosswalk to repeat either demo
 once a dated, permitted snapshot is available.
+
+## Application backend
+
+Run `python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000` after
+installing `requirements-lock.txt` with Python 3.12. The versioned API exposes
+all research engines with strict, in-memory JSON inputs and bundled synthetic
+examples. See the [backend handover](docs/backend-api.md) for setup, endpoint
+examples, supported data imports, validation limits, and the signed holdout
+protocol.
