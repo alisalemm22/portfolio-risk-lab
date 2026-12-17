@@ -7,7 +7,7 @@ TRADING_DAYS_PER_YEAR = 252
 RISK_FREE_RATE = 0.0
 
 
-def align_portfolio_inputs(daily_returns, weights):
+def align_portfolio_inputs(daily_returns, weights, *, min_observations=2):
     """Validate long-only weights and return a matched asset table and weight Series."""
     if not isinstance(weights, Mapping) or not weights:
         raise ValueError("Weights must be a nonempty mapping from ticker to weight.")
@@ -33,8 +33,11 @@ def align_portfolio_inputs(daily_returns, weights):
     if np.iscomplexobj(selected.to_numpy()):
         raise ValueError("Daily returns must be real numbers.")
     selected = selected.astype(float)
-    if len(selected) < 2:
-        raise ValueError("At least two daily returns are required.")
+    if len(selected) < min_observations:
+        message = "At least two daily returns are required." if min_observations == 2 else (
+            f"At least {min_observations} daily return observations are required."
+        )
+        raise ValueError(message)
     if not np.isfinite(selected).all().all():
         raise ValueError("Daily returns must be finite and contain no missing values.")
     if (selected < -1).any().any():
