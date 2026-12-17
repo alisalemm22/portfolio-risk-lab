@@ -24,7 +24,7 @@ from .portfolio import (
 
 
 def read_snapshot(snapshot):
-    """Parse a CSV with one Date column and one adjusted close per ticker."""
+    """Parse a CSV with a Date column followed by named price columns."""
     rows = list(csv.reader(io.StringIO(snapshot.decode("utf-8"))))
     if not rows or len(rows[0]) < 2 or rows[0][0] != "Date":
         raise ValueError("Snapshot must start with a Date column followed by ticker columns.")
@@ -37,7 +37,7 @@ def read_snapshot(snapshot):
     return pd.DataFrame([row[1:] for row in prices], index=dates, columns=header[1:])
 
 
-def code_version():
+def code_version(files=("data.py", "portfolio.py", "research.py")):
     """Identify the checked-out commit and the actual calculator source."""
     source = Path(__file__).resolve().parent
     try:
@@ -46,7 +46,6 @@ def code_version():
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         commit = None
-    files = ("data.py", "portfolio.py", "research.py")
     return {
         "git_commit": commit,
         "source_sha256": {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
