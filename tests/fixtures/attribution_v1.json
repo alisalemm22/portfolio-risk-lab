@@ -1,0 +1,11 @@
+{
+  "snapshot": "attribution_v1.csv",
+  "provenance": {"source": "synthetic handwritten prices"},
+  "as_of": "2024-01-08",
+  "currency": "USD",
+  "price_adjustment": "split_and_dividend_adjusted_close",
+  "estimation_window": 4,
+  "rolling_window": 2,
+  "correlation_threshold": 0.8,
+  "weights": {"AAA": 0.25, "BBB": 0.5, "CCC": 0.25}
+}

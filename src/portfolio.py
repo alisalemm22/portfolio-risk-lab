@@ -7,8 +7,8 @@ TRADING_DAYS_PER_YEAR = 252
 RISK_FREE_RATE = 0.0
 
 
-def calculate_portfolio_returns(daily_returns, weights):
-    """Calculate daily returns for a long-only portfolio rebalanced daily."""
+def align_portfolio_inputs(daily_returns, weights):
+    """Validate long-only weights and return a matched asset table and weight Series."""
     if not isinstance(weights, Mapping) or not weights:
         raise ValueError("Weights must be a nonempty mapping from ticker to weight.")
     if any(not isinstance(ticker, str) or not ticker.strip() for ticker in weights):
@@ -39,6 +39,12 @@ def calculate_portfolio_returns(daily_returns, weights):
         raise ValueError("Daily returns must be finite and contain no missing values.")
     if (selected < -1).any().any():
         raise ValueError("Daily returns cannot be below -100%.")
+    return selected, ticker_weights
+
+
+def calculate_portfolio_returns(daily_returns, weights):
+    """Calculate daily returns for a long-only portfolio rebalanced daily."""
+    selected, ticker_weights = align_portfolio_inputs(daily_returns, weights)
     return selected.dot(ticker_weights)
 
 def calculate_metrics(portfolio_returns):
