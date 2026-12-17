@@ -17,7 +17,7 @@ from .ingestion import digest
 from .schemas import AnalysisResponse
 
 
-APP_VERSION = "0.5.1"
+APP_VERSION = "1.0.0"
 PREFIX = "/api/v1"
 DATA_FIELDS = {
     "prices", "returns", "daily_returns", "asset_returns", "factor_observations", "holdings",

@@ -51,6 +51,10 @@ if mode == "crash":
     os._exit(73)
 if mode == "malformed":
     sys.stdout.write("200\\n{" + request["body"]["provenance"]["source"])
+elif mode == "ambiguous":
+    sys.stdout.write('200\\n{"results":{},"results":{}}')
+elif mode == "nonfinite":
+    sys.stdout.write('200\\n{"results":{"value":NaN}}')
 else:
     sys.stdout.write("200\\n" + json.dumps({
         "results": {}, "assumptions": {}, "coverage": {}, "warnings": [],
@@ -195,6 +199,37 @@ class ApiOperationalTests(unittest.TestCase):
         self.assertNotIn(PRIVATE, " ".join(logs.output))
         self.set_mode("success")
         self.assertEqual(client.post(DEMO).status_code, 200)
+
+    def test_worker_result_rejects_duplicate_fields_and_nonfinite_numbers(self):
+        client = self.client()
+        for mode in ("ambiguous", "nonfinite"):
+            with self.subTest(mode=mode):
+                self.set_mode(mode)
+                self.assert_error(client.post(DEMO), 503, "analysis_worker_failed")
+        self.set_mode("success")
+        self.assertEqual(client.post(DEMO).status_code, 200)
+
+    @unittest.skipUnless(os.name == "posix", "Requires POSIX process existence checks")
+    def test_task_cancellation_reaps_worker_and_releases_admission(self):
+        async def exercise():
+            self.set_mode("hold")
+            transport = httpx.ASGITransport(app=self.application(analysis_timeout_seconds=8))
+            async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+                request = asyncio.create_task(client.post(DEMO))
+                try:
+                    async with asyncio.timeout(4):
+                        while (pid := self.started_pid()) is None:
+                            await asyncio.sleep(0.01)
+                finally:
+                    request.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await asyncio.wait_for(request, timeout=3)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(pid, 0)
+                self.set_mode("success")
+                self.assertEqual((await client.post(DEMO)).status_code, 200)
+
+        asyncio.run(exercise())
 
     @unittest.skipUnless(os.name == "posix", "Requires POSIX process existence checks")
     def test_client_disconnect_reaps_worker_without_waiting_for_deadline(self):

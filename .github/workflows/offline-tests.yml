@@ -23,6 +23,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the locally rehearsed integration
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/phase-6-final-audit' && github.base_ref == 'application/phase-5c-deployment'
+        env:
+          RELEASE_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          candidate=$(bash scripts/rehearse_integration.sh "$RELEASE_HEAD")
+          git switch --detach "$candidate"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
@@ -34,12 +42,19 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
           MPLBACKEND: Agg
+      - name: Reproduce offline CLI examples
+        run: |
+          bash scripts/reproduce_offline.sh "$RUNNER_TEMP/portfolio-offline-reports"
+          python scripts/check_financial_examples.py "$RUNNER_TEMP/portfolio-offline-reports"
 
   containers:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
     env:
-      COMPOSE_PROJECT_NAME: phase5c-ci
+      COMPOSE_PROJECT_NAME: portfolio-release-ci
       COMPOSE_FILE: compose.yaml:compose.deploy.yaml
       PORTFOLIO_DASHBOARD_PORT: '8501'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -48,6 +63,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the locally rehearsed integration
+        if: github.event_name == 'pull_request' && github.head_ref == 'release/phase-6-final-audit' && github.base_ref == 'application/phase-5c-deployment'
+        env:
+          RELEASE_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          candidate=$(bash scripts/rehearse_integration.sh "$RELEASE_HEAD")
+          git switch --detach "$candidate"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
@@ -85,7 +108,30 @@ jobs:
           name: portfolio-image-vulnerabilities
           path: ${{ runner.temp }}/portfolio-image-reports/*.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
+      - name: Review original Phase 5C image reports
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'release/phase-6-final-audit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          baseline="$RUNNER_TEMP/portfolio-phase5c-reports"
+          if ! gh run download 49705896196 --repo "$GITHUB_REPOSITORY" \
+              --name portfolio-image-vulnerabilities --dir "$baseline"; then
+            echo "::warning::The historical Phase 5C artifact could not be retrieved. The new image scan remains required."
+            exit 0
+          fi
+          for service in api dashboard; do
+            echo "Phase 5C $service baseline"
+            python scripts/image_scan_summary.py "$baseline/$service.json"
+          done
+      - name: Preserve original Phase 5C image reports
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'release/phase-6-final-audit'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-phase5c-image-baseline
+          path: ${{ runner.temp }}/portfolio-phase5c-reports/*.json
+          if-no-files-found: warn
+          retention-days: 90
       - name: Clean up local Compose deployment
         if: always()
         run: |
@@ -117,4 +163,4 @@ jobs:
           name: portfolio-dependency-vulnerabilities
           path: ${{ runner.temp }}/portfolio-dependencies.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90

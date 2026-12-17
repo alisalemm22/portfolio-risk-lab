@@ -1,49 +1,79 @@
-# Integration preflight for PRs #1–#11 and Phase 5C
+# Integration preflight for PRs #1–#13
 
-## Verified state
+## Verified stack
 
-The earlier preflight verified PRs #1 through #10 and their stacked base commits. Phase 5C verified the open PR #11 head against its remote branch and confirmed all 205 offline tests passed on that exact commit. The local commit graph extends the stack through Phase 5B.
+The initial base is `main` at `6b7bfe362a24de5900117a7a25510a21b27ce4ff`. For every row after #1, the current base branch and exact base commit are the head branch and commit in the previous row. The initial Phase 6 remote checks found every PR open and mergeable with a clean merge state. The Phase 5C head was 22 commits ahead and zero behind `main`. The repository allows merge commits, squash and rebase, with automatic branch deletion disabled. GitHub reported `main` unprotected and no effective branch rules. Each review and passing check must be confirmed manually for the proposed sequence.
 
-| PR | Current base branch and commit | Head branch and commit | GitHub checks |
-|---|---|---|---|
-| [#1](https://github.com/alisalemm22/portfolio-risk-lab/pull/1) | `main` at `6b7bfe362a24de5900117a7a25510a21b27ce4ff` | `fix/portfolio-calculations` at `dd081df27d30ed27d803804c8e7acce33151d8eb` | None listed |
-| [#2](https://github.com/alisalemm22/portfolio-risk-lab/pull/2) | `fix/portfolio-calculations` at `dd081df27d30ed27d803804c8e7acce33151d8eb` | `research/phase-0-foundation` at `7bf34fca021675f5603aa6d99bc75f73cc911b89` | None listed |
-| [#3](https://github.com/alisalemm22/portfolio-risk-lab/pull/3) | `research/phase-0-foundation` at `7bf34fca021675f5603aa6d99bc75f73cc911b89` | `research/phase-1a-execution` at `41451f28dcdc222ef4603b02d48591cb7e0d197b` | None listed |
-| [#4](https://github.com/alisalemm22/portfolio-risk-lab/pull/4) | `research/phase-1a-execution` at `41451f28dcdc222ef4603b02d48591cb7e0d197b` | `research/phase-1b-reliability` at `aa23b4e5648dbfe85138b201ba3293f3cabce1b4` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48199039739/job/147946266843) |
-| [#5](https://github.com/alisalemm22/portfolio-risk-lab/pull/5) | `research/phase-1b-reliability` at `aa23b4e5648dbfe85138b201ba3293f3cabce1b4` | `research/phase-2a-risk-attribution` at `13be329a3097c311efa0e390f10a74348f24360d` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48202105544/job/147956748169) |
-| [#6](https://github.com/alisalemm22/portfolio-risk-lab/pull/6) | `research/phase-2a-risk-attribution` at `13be329a3097c311efa0e390f10a74348f24360d` | `research/phase-2b-historical-stress` at `c24aa9d2cd67bb5aaaf86af7b45c927522c0c6e1` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48203636818/job/147961954603) |
-| [#7](https://github.com/alisalemm22/portfolio-risk-lab/pull/7) | `research/phase-2b-historical-stress` at `c24aa9d2cd67bb5aaaf86af7b45c927522c0c6e1` | `research/phase-3a-factor-stress` at `3d2edc6a7dc4b5a19afb966f1f80094af8d82ff0` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49008350630/job/150741204975) |
-| [#8](https://github.com/alisalemm22/portfolio-risk-lab/pull/8) | `research/phase-3a-factor-stress` at `3d2edc6a7dc4b5a19afb966f1f80094af8d82ff0` | `research/phase-3b-reverse-stress` at `139c876f4eedb1ab4d5975437f4aad4c37ee82a5` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49010180632/job/150747186158) |
-| [#9](https://github.com/alisalemm22/portfolio-risk-lab/pull/9) | `research/phase-3b-reverse-stress` at `139c876f4eedb1ab4d5975437f4aad4c37ee82a5` | `research/phase-4-etf-exposure` at `7de29c44fd24310cdce3b72067eb8329118a2fcd` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49012336368/job/150754360771) |
-| [#10](https://github.com/alisalemm22/portfolio-risk-lab/pull/10) | `research/phase-4-etf-exposure` at `7de29c44fd24310cdce3b72067eb8329118a2fcd` | `application/phase-5a-api` at `3394028e662326a9460cd7a65e0326162d2f5092` | [Offline unit tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49214505929/job/151401679586) |
-| [#11](https://github.com/alisalemm22/portfolio-risk-lab/pull/11) | `application/phase-5a-api` at `3394028e662326a9460cd7a65e0326162d2f5092` | `application/phase-5b-dashboard` at `241fea511585b3f09ff6e94f902cfa79992843d5` | [205 offline tests passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49341215815/job/151836693608) |
+| PR | Head branch | Exact head | Phase files | Recorded CI |
+| --- | --- | --- | ---: | --- |
+| [#1](https://github.com/alisalemm22/portfolio-risk-lab/pull/1) | `fix/portfolio-calculations` | `dd081df27d30ed27d803804c8e7acce33151d8eb` | 5 | No hosted check |
+| [#2](https://github.com/alisalemm22/portfolio-risk-lab/pull/2) | `research/phase-0-foundation` | `7bf34fca021675f5603aa6d99bc75f73cc911b89` | 7 | No hosted check |
+| [#3](https://github.com/alisalemm22/portfolio-risk-lab/pull/3) | `research/phase-1a-execution` | `41451f28dcdc222ef4603b02d48591cb7e0d197b` | 10 | No hosted check |
+| [#4](https://github.com/alisalemm22/portfolio-risk-lab/pull/4) | `research/phase-1b-reliability` | `aa23b4e5648dbfe85138b201ba3293f3cabce1b4` | 10 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48199039739) |
+| [#5](https://github.com/alisalemm22/portfolio-risk-lab/pull/5) | `research/phase-2a-risk-attribution` | `13be329a3097c311efa0e390f10a74348f24360d` | 9 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48202105544) |
+| [#6](https://github.com/alisalemm22/portfolio-risk-lab/pull/6) | `research/phase-2b-historical-stress` | `c24aa9d2cd67bb5aaaf86af7b45c927522c0c6e1` | 10 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/48203636818) |
+| [#7](https://github.com/alisalemm22/portfolio-risk-lab/pull/7) | `research/phase-3a-factor-stress` | `3d2edc6a7dc4b5a19afb966f1f80094af8d82ff0` | 19 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49008350630) |
+| [#8](https://github.com/alisalemm22/portfolio-risk-lab/pull/8) | `research/phase-3b-reverse-stress` | `139c876f4eedb1ab4d5975437f4aad4c37ee82a5` | 12 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49010180632) |
+| [#9](https://github.com/alisalemm22/portfolio-risk-lab/pull/9) | `research/phase-4-etf-exposure` | `7de29c44fd24310cdce3b72067eb8329118a2fcd` | 10 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49012336368) |
+| [#10](https://github.com/alisalemm22/portfolio-risk-lab/pull/10) | `application/phase-5a-api` | `3394028e662326a9460cd7a65e0326162d2f5092` | 18 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49214505929) |
+| [#11](https://github.com/alisalemm22/portfolio-risk-lab/pull/11) | `application/phase-5b-dashboard` | `241fea511585b3f09ff6e94f902cfa79992843d5` | 34 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49341215815) |
+| [#12](https://github.com/alisalemm22/portfolio-risk-lab/pull/12) | `application/phase-5c-deployment` | `4a08afab2c1be17a4aee45dca05d7f52aca46487` | 32 | [Passed](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49705896196) |
+| [#13](https://github.com/alisalemm22/portfolio-risk-lab/pull/13) | `release/phase-6-final-audit` | [Reviewed PR head](https://github.com/alisalemm22/portfolio-risk-lab/pull/13/commits) | [Phase 6 diff](https://github.com/alisalemm22/portfolio-risk-lab/pull/13/files) | [Current checks](https://github.com/alisalemm22/portfolio-risk-lab/pull/13/checks) |
 
-The Phase 5A baseline rerun at the Phase 4 tip passed all 157 offline tests. The repository permits merge commits and has automatic branch deletion disabled. GitHub reported no required status checks on `main` at preflight, so verify each review and test result before merging. PRs #1–#3 have no GitHub check runs listed.
+The 15, 22 and 37 offline tests for PRs #1, #2 and #3 passed in clean archives of their exact heads during Phase 6. Those three heads have no hosted check records.
 
-Phase 5C starts from the exact PR #11 head on `application/phase-5c-deployment`. Phase 6 should refresh the stack's mergeability, CI, and cumulative diff before proposing integration. [Phase 5C PR #12](https://github.com/alisalemm22/portfolio-risk-lab/pull/12)
+Read the phase file counts as the difference from each current base, with cumulative scope obtained from `git diff --shortstat origin/main...release/phase-6-final-audit`. The changes move from portfolio calculations and reproducibility through the research engines, API, dashboard, deployment and audit. Shared files include portfolio validation, research metadata and the README. Always recheck the exact head and base on GitHub before acting.
+
+## Ancestry rehearsal
+
+The [rehearsal script](../scripts/rehearse_integration.sh) builds 13 deterministic two-parent merge commits in the Git object store. It verifies the starting `main`, checks the current merge base for each phase, runs Git's merge machinery and verifies that each merged tree equals the approved phase's tree. The integrated result preserves the original heads as ancestors. It does not update any branch or remote reference. Phase 6 GitHub Actions runs offline, CLI, restricted Compose, financial parity, browser, restart and image checks against a detached checkout of the rehearsed tree. Dependency checks use the identical lock file. [Rehearsal evidence](https://github.com/alisalemm22/portfolio-risk-lab/actions/runs/49709133146) · [Current release checks](https://github.com/alisalemm22/portfolio-risk-lab/pull/13/checks)
+
+Use a full clone from the repository root to reproduce the rehearsal. The temporary worktree has its own working files. Run the [deployment checks](deployment.md#reproduce-a-result) there on a Docker host with cgroup v2.
+
+```bash
+git fetch origin main release/phase-6-final-audit
+release_head="$(git ls-remote origin refs/heads/release/phase-6-final-audit | cut -f1)"
+candidate="$(bash scripts/rehearse_integration.sh "$release_head")"
+scratch="$(mktemp -d)"
+git worktree add --detach "$scratch" "$candidate"
+git diff --exit-code "$release_head" "$candidate"
+git -C "$scratch" log --first-parent --oneline -14
+```
+
+In the scratch worktree with the release lock file installed, use the [offline commands](../README.md#test-and-reproduce). The generated commit ID differs from a future GitHub merge commit because the commit messages and signatures differ. Equal trees establish that the software inputs match. Reports intentionally record the exact checkout, so a fresh report from the official merge has a different Git identifier.
 
 ## Sequence after explicit approval
 
-1. Start with PR #1 against `main`. Check the current base, expected phase-only diff, reviews, and offline suite. Use a merge commit to keep the original head commit in `main`'s history.
-2. Verify that `main` contains the approved head. Retarget only the immediate child to `main`. Check that its commit list and three-dot diff still contain only that phase, and rerun its tests and fixture commands on the proposed merged result. Keep the other PR bases and branches in place during review.
-3. Repeat in dependency order through PR #11, with Phase 5C following Phase 5B. Preserve the historical branches, verify a fresh check on each retargeted PR, and run the container and browser checks on the proposed integrated Phase 5C revision.
+1. Record the authorized heads, current `main`, last green checks, review status and expected per-phase diff. Start with PR #1, currently targeting `main`. For PRs #1–#3, run the appropriate revision's offline tests in a separate clean checkout and record the result. Later PRs should have a fresh successful check on their proposed merge. Reinstall each changed dependency lock before testing.
+2. Confirm the current PR has the authorized head and expected base. Use GitHub's **Create a merge commit** mode, or `gh pr merge "$parent_pr" --merge --match-head-commit "$parent_head"`. After the merge, fetch `main`, record the merge commit and verify that the approved head is an ancestor. Keep the original phase branches.
+3. Retarget only the immediate child using GitHub or `gh pr edit "$child_pr" --base main`. The earlier base at this step was the approved parent head. Check its exact change list using the commands below, then rerun the tests and review the new check on that base.
+4. Repeat in order from #1 through #13. Use the full deployment and browser suite when integrating Phase 5C and Phase 6. At the end, compare the integrated tree to the verified Phase 6 tree, confirm all heads are ancestors and wait for green `main` CI. Record the actual integration and CI commits before considering a tag. [Release checklist](release-1.0.md)
 
-Use `git merge-base --is-ancestor <approved-head> <current-main>`, `git log --oneline <current-main>..<child-head>`, and `git diff --stat <current-main>...<child-head>` to inspect the ancestry and scope. If a squash or rebase merge is chosen, the original parent commit ID changes. Prepare a separate rebased child branch that replays only the commits after its original parent tip onto the new `main`. Verify the phase-only diff and tests there, then coordinate any proposed replacement or update of the PR under explicit approval. Direct retargeting after a squash can display earlier phases again or create conflicts.
+For each parent/child step in a Git Bash shell, substitute the full authorized values in `parent_head` and `child_head`. Set `child_pr` to the number of the immediate child.
 
-## Cross-phase checks and known limits
+```bash
+git fetch origin main
+gh pr view "$child_pr" --json baseRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup
+git merge-base --is-ancestor "$parent_head" origin/main
+test "$(git merge-base origin/main "$child_head")" = "$parent_head"
+git log --oneline "origin/main..$child_head"
+git diff --stat "origin/main...$child_head"
+diff -u <(git diff "$parent_head" "$child_head") <(git diff "origin/main...$child_head")
+gh pr checks "$child_pr"
+```
 
-There were no merge conflicts or suite regressions on the reviewed stack. Retargeting could still expose concurrent changes to `main`. Review the overlap in `README.md`, the live entry point in `src/main.py`, and the shared validation and research helpers in `src/portfolio.py` and `src/research.py`.
+### Stop conditions and recovery
 
-| Area | What reviewers should verify |
-|---|---|
-| Portfolio API and fixture | PR #1 moved callers to ticker-labeled weights. Confirm reordered columns still produce the same returns and the Phase 0 fixture still has returns of −5% and +5%, cumulative return −0.25%, and drawdown −5%. |
-| Execution and reliability | Phase 0 and Phase 2A use adjusted closes for return analysis. PR #3's strategy CLI uses action-free, unadjusted open and close prices and moved execution out of the live script. Confirm next-open fills and the gross/net benchmark fixture. PR #4 resets capital at each fold, and distinct folds should remain separate in reports. |
-| Frozen holdout provenance | PR #4 compares the saved development report to a recomputed report including the exact Git commit and dependency versions. A new merge commit or runtime version can invalidate an earlier report even when result fields would match. Run an already-frozen analysis on its recorded revision and environment. Exercise a fresh development/holdout pair when checking an integrated revision. |
-| Attribution | PR #5 shares portfolio validation and requires the snapshot tickers to match the supplied weights exactly. Check the as-of cutoff, negative contributions, and undefined metrics on the attribution fixture. Its statistical risk estimates remain distinct from holdings-based issuer concentration. |
-| Historical replay | PR #6 supports buy-and-hold and daily-rebalanced scenarios using adjusted closes. Check the initialization session, drawdown recovery, asset P&L reconciliation and documented benchmark policy. The replay applies declared exposures to historical changes, which may differ from positions actually held at the time. |
-| Configuration and calendar checks | PR #7 rejects duplicate JSON keys and non-finite values, fixing the previously reproduced silent overwrite. Its optional session calendar detects entirely missing or unexpected rows. Without a calendar, coverage is unverified and a missing session can still bridge prices. An earlier probe without a calendar produced one apparent 10% daily return from January 2 and January 4 with January 3 absent. |
-| Factor and reverse stress | PR #7 estimated the factor exposures used by PR #8, which reuses the factor snapshot loader and forward repricer. Check mixed factor units, infeasible targets, component reconciliation and the analytical reference. PR #8 adds SciPy. Reinstall dependencies for the retargeted revision. |
-| ETF look-through and shocks | PR #9 uses stable issuer identifiers, a disclosure cutoff and bounded fund expansion. Check reconciliation of identified, unresolved and non-equity allocations and the handling of issuer overrides in sector shocks. Partial coverage affects the interpretation of overlap and portfolio P&L. ETF snapshots need separate effective and publication dates for point-in-time use. |
-| Phase 5A API and environment | PR #10 adds the API and a Python 3.12 dependency lock. Install `requirements-lock.txt`, then verify both CLI and API tests without provider access. Check the versioned OpenAPI contract, frozen holdout verification, strict in-memory validation, and consistency between API and direct engine results. Keep restricted provider data outside the repository. |
-| Phase 5B dashboard | Install the updated lock file and rerun the offline suite, including Streamlit tests. Start both services locally, verify the dashboard's fixed API origin, and run the dashboard smoke check. Exercise synthetic demos, bounded uploads, recovery when the backend is unavailable, and development followed by frozen holdout scoring. Check that downloaded reports retain calculation and provenance data while excluding freeze tokens and credentials. |
-| Phase 5C deployment | Build both pinned images and validate their loopback and private network bindings. Run offline, container parity, and browser tests and review dependency and image scans. Check process deadlines, worker cleanup, backpressure, restart recovery, and ability to score a freeze after restarting with the same key. Compare financial fields and snapshot hashes across the source and container paths. [Deployment guide](deployment.md) |
+- Stop for an unexpected base or head, concurrent updates to `main`, a changed phase-only diff, a conflict or unexpected merge mode. An ordinary merge commit preserves the parent SHA and lets the child retain its original ancestry.
+- Stop for an unavailable or failing critical check, a parity difference, unexpected API contract drift, or an unreviewed critical or fixable high image advisory. Use a new detached rehearsal at the proposed tree and identify the first affected phase before proceeding.
+- If an authorized merge must be rolled back, pause the remaining stack and record the last verified tree. Prepare a separate revert branch from the current `main`. Use `git revert -m 1 <merge-commit>` on the affected merge commit, working newest to oldest if several dependent phases must be reverted. Resolve only reviewed conflicts, rerun tests and open a rollback PR subject to approval. Reverting preserves the original ancestry. If integration resumes, review a revert of the revert or a new corrective PR because Git may already see the original heads as merged. Keep the original refs and review history.
+
+## Cross-phase checks
+
+| Integration area | Risk and verification |
+| --- | --- |
+| Portfolio contracts | Verify ticker-keyed weights, initial capital drawdown, scored-window validation and finite results. Confirm adjusted-close inputs and next-open trade inputs remain separated. |
+| Strategy and reliability | Regenerate fresh development/holdout reports on the integrated revision. Historical CLI freezes compare report provenance, including code/dependency revisions. API freezes depend on the exact configuration and calculation identity and on the deployment signing key. |
+| Risk, stress and factors | Inspect the as-of cutoff, negative risk contributions, benchmark dates, asset P&L and mixed units. SciPy and numerical settings must be installed consistently before comparing solver results. |
+| Coverage | Keep product data and licensing separate from synthetic regression inputs. An entirely missing row can bridge adjacent observations if no expected calendar is provided. ETF issuer mappings and effective/publication dates remain input assumptions. |
+| Application and deployment | Confirm all nine sections, all ten API demos, uploads and safe downloads, process timeouts, safe worker-failure recovery, and valid holdout scoring after API restart with the same mounted signing key. Consult the [financial audit](financial-audit.md) and [security audit](security-audit.md). |

@@ -1,0 +1,17 @@
+{
+  "source": "Yahoo Finance via yfinance",
+  "yfinance_version": "1.8.0",
+  "retrieved_at_utc": "2026-12-16T03:20:08.687886+00:00",
+  "adjusted_closes": "Close with auto_adjust=True",
+  "spy_bars": "Open and Close with auto_adjust=False; no returned dividend or split in the selected window",
+  "sha256": {
+    "asset-returns-2024.csv": "324988b6b23d9e8b908df7843203c4a5e4e9ccef6850e143bf11a14064e2893f",
+    "factor-observations-2024.csv": "4c3c5e243caa7703ee32f0385e23068f12467035b8d5f47b649289213de3a077",
+    "prices-2024.csv": "dbfb5832fe0e5032e29970a8c996cd0d259ce6100ef46b52e7dd281f8e14989c",
+    "sessions-2024.csv": "3e6bb0dfbc93fd01c74b4cd7fe95dc68492b9aebd250a21abf54627b9380d4f2",
+    "spy-development.csv": "ebcea973322b2e0d29999a9c5ca4ff8e0a63412a6cbe668240844ba0ae3280fa",
+    "spy-holdout.csv": "7772af22bb661d7589d1a98551b07e0d38e00f82c64d40a04610dc5aebafc720",
+    "spy-sessions.csv": "4c51c7f90b2515c3179cffdbcb464cafe8e8a851810a0001a45df7c2f79a29d2",
+    "stress-prices.csv": "ffe1920741f129c772c2e9a3dd09d0abaf0536f85e44f625b1652e08fa4158ed"
+  }
+}

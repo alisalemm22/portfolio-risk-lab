@@ -1,6 +1,5 @@
 """Application adapters for portfolio, attribution, and historical stress engines."""
 
-import math
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -13,7 +12,7 @@ from ..attribution import (
     ZERO_VOLATILITY_RELATIVE_TOLERANCE,
     analyze_risk,
 )
-from ..data import PRICE_ADJUSTMENT_POLICY, get_daily_returns
+from ..data import PRICE_ADJUSTMENT_POLICY, closing_prices_for_window, get_daily_returns
 from ..portfolio import (
     RISK_FREE_RATE,
     TRADING_DAYS_PER_YEAR,
@@ -107,24 +106,16 @@ def _calendar_warning(coverage):
 
 def portfolio(request: PortfolioRequest) -> Analysis:
     """Evaluate a long-only portfolio with daily target weights."""
-    prices = frame(request.prices)
-    returns = get_daily_returns(prices)
     start, end = pd.Timestamp(request.start), pd.Timestamp(request.end)
-    if start <= prices.index[0] or end > prices.index[-1]:
-        raise ValueError("Snapshot must include a closing price before start and cover the end date.")
-    prior = prices.index[prices.index.searchsorted(start) - 1]
-    coverage = session_coverage(prices.loc[prior:end].index, request.session_calendar, end=end)
-    daily = calculate_portfolio_returns(returns.loc[start:end], request.weights)
+    prices = closing_prices_for_window(frame(request.prices), start, end)
+    coverage = session_coverage(prices.index, request.session_calendar, end=end)
+    daily = calculate_portfolio_returns(get_daily_returns(prices), request.weights)
     volatility, sharpe, drawdown = calculate_metrics(daily)
     cumulative = calculate_cumulative(daily)
-    if not all(math.isfinite(value) for value in (volatility, drawdown, cumulative.iloc[-1])) or (
-        sharpe is not None and not math.isfinite(sharpe)
-    ):
-        raise ValueError("Portfolio results exceed supported numerical precision.")
     return Analysis(
         results={
             "daily_returns": {day.date().isoformat(): float(value) for day, value in daily.items()},
-            "cumulative_returns": {prior.date().isoformat(): 0.0} | {
+            "cumulative_returns": {prices.index[0].date().isoformat(): 0.0} | {
                 day.date().isoformat(): float(value) for day, value in cumulative.items()
             },
             "cumulative_return": float(cumulative.iloc[-1]),

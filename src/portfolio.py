@@ -50,6 +50,15 @@ def calculate_portfolio_returns(daily_returns, weights):
     selected, ticker_weights = align_portfolio_inputs(daily_returns, weights)
     return selected.dot(ticker_weights)
 
+
+def _wealth_path(returns):
+    with np.errstate(over="ignore", invalid="ignore"):
+        wealth = (1 + returns).cumprod()
+    if not np.isfinite(wealth.to_numpy()).all():
+        raise ValueError("Compounded wealth exceeds supported numerical precision.")
+    return wealth
+
+
 def calculate_metrics(portfolio_returns):
     """Return annualized volatility, zero-rate Sharpe, and signed max drawdown."""
     index = portfolio_returns.index
@@ -65,16 +74,20 @@ def calculate_metrics(portfolio_returns):
     if (returns < -1).any():
         raise ValueError("Portfolio returns cannot be below -100%.")
 
-    daily_volatility = 0.0 if returns.min() == returns.max() else returns.std()
-    volatility = daily_volatility * np.sqrt(TRADING_DAYS_PER_YEAR)
-    annual_excess_return = returns.mean() * TRADING_DAYS_PER_YEAR - RISK_FREE_RATE
-    sharpe = annual_excess_return / volatility if volatility > 0 else None
-    wealth = (1 + returns).cumprod()
+    wealth = _wealth_path(returns)
+    with np.errstate(over="ignore", invalid="ignore"):
+        daily_volatility = 0.0 if returns.min() == returns.max() else returns.std()
+        volatility = daily_volatility * np.sqrt(TRADING_DAYS_PER_YEAR)
+        sharpe = ((returns.mean() * TRADING_DAYS_PER_YEAR - RISK_FREE_RATE) / volatility
+                  if volatility > 0 else None)
+    if not np.isfinite(volatility) or (sharpe is not None and not np.isfinite(sharpe)):
+        raise ValueError("Portfolio risk metrics exceed supported numerical precision.")
     # The starting investment is worth 1 before the first return.
     rolling_max = wealth.cummax().clip(lower=1.0)
     drawdown = wealth / rolling_max - 1
     max_drawdown = drawdown.min()
     return volatility, sharpe, max_drawdown
 
+
 def calculate_cumulative(returns):
-    return (1 + returns).cumprod() - 1
+    return _wealth_path(returns) - 1

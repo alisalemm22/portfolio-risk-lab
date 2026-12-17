@@ -91,7 +91,7 @@ The final command returns these fields from the full response:
 {
   "cumulative_return": -0.0025000000000000577,
   "classification": "synthetic",
-  "application_version": "0.5.1"
+  "application_version": "1.0.0"
 }
 ```
 

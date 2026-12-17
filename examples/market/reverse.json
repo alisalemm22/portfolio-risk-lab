@@ -1,0 +1,94 @@
+{
+  "asset_snapshot": "asset-returns-2024.csv",
+  "factor_snapshot": "factor-observations-2024.csv",
+  "weights": {
+    "AAPL": 0.3,
+    "MSFT": 0.2,
+    "SPY": 0.3,
+    "JPM": 0.2
+  },
+  "currency": "USD",
+  "factor_units": {
+    "MKT": "decimal_return",
+    "TECH_TILT": "decimal_return"
+  },
+  "as_of": "2024-12-31",
+  "estimation_window": 126,
+  "sensitivity_windows": [
+    60,
+    251
+  ],
+  "initial_capital": 100000,
+  "target_losses": [
+    {
+      "value": 0.05,
+      "unit": "fraction"
+    },
+    {
+      "value": 0.1,
+      "unit": "fraction"
+    },
+    {
+      "value": 0.2,
+      "unit": "fraction"
+    },
+    {
+      "value": 0.3,
+      "unit": "fraction"
+    }
+  ],
+  "factor_bounds": {
+    "MKT": {
+      "unit": "decimal_return",
+      "kind": "absolute_return",
+      "min": -0.3,
+      "direction": "nonpositive"
+    },
+    "TECH_TILT": {
+      "unit": "decimal_return",
+      "kind": "relative_spread",
+      "min": -0.15,
+      "max": 0.15,
+      "direction": "both"
+    }
+  },
+  "bound_scenarios": [
+    {
+      "name": "Market decline limited to 20%",
+      "factor_bounds": {
+        "MKT": {
+          "unit": "decimal_return",
+          "kind": "absolute_return",
+          "min": -0.2,
+          "direction": "nonpositive"
+        },
+        "TECH_TILT": {
+          "unit": "decimal_return",
+          "kind": "relative_spread",
+          "min": -0.15,
+          "max": 0.15,
+          "direction": "both"
+        }
+      }
+    },
+    {
+      "name": "Technology cannot outperform market",
+      "factor_bounds": {
+        "MKT": {
+          "unit": "decimal_return",
+          "kind": "absolute_return",
+          "min": -0.3,
+          "direction": "nonpositive"
+        },
+        "TECH_TILT": {
+          "unit": "decimal_return",
+          "kind": "relative_spread",
+          "min": -0.15,
+          "max": 0,
+          "direction": "nonpositive"
+        }
+      }
+    }
+  ],
+  "session_calendar": "sessions-2024.csv"
+}

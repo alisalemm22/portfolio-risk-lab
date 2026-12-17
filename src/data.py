@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+from .strategy import validate_sessions
+
 PRICE_ADJUSTMENT_POLICY = "split_and_dividend_adjusted_close"
 
 
@@ -30,6 +32,18 @@ def load_data(tickers, start, end):
         raise ValueError(f"Missing closing prices for tickers: {', '.join(missing)}")
     return data.loc[:, tickers]
 
+
+def closing_prices_for_window(prices, start, end):
+    """Select scored closes plus the immediately preceding close."""
+    index = prices.index
+    validate_sessions(index)
+    if index.empty or start <= index[0] or end > index[-1]:
+        raise ValueError("Snapshot must include a closing price before start and cover the end date.")
+    first = index.searchsorted(start) - 1
+    stop = index.searchsorted(end, side="right")
+    return prices.iloc[first:stop]
+
+
 def get_daily_returns(data):
     if not isinstance(data, (pd.Series, pd.DataFrame)):
         raise ValueError("Closing prices must be a pandas Series or DataFrame.")
@@ -48,4 +62,6 @@ def get_daily_returns(data):
     returns = prices.pct_change(fill_method=None).iloc[1:]
     if not np.isfinite(returns.to_numpy()).all():
         raise ValueError("Closing prices produced non-finite daily returns.")
+    if (returns.to_numpy() <= -1).any():
+        raise ValueError("Positive closing prices produced a -100% return at the supported numerical precision.")
     return returns
