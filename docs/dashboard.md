@@ -2,6 +2,10 @@
 
 ## Run locally
 
+For the containerized workflow, persistent signing keys, and health
+checks, see the [deployment guide](deployment.md). The commands below
+run the development services directly from a checkout.
+
 Use CPython 3.12 and install the locked dependencies from the repository root.
 
 ```sh
@@ -13,7 +17,8 @@ python -m pip install -r requirements-lock.txt
 Run the API in one terminal and the dashboard in another with the same environment.
 
 ```sh
-python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8765
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8765 \
+  --no-proxy-headers --no-access-log
 ```
 
 ```sh
@@ -52,7 +57,9 @@ current inputs** to submit it. Edits alone never submit an analysis.
 CSV table. The JSON retains provenance and calculation metadata while
 removing the freeze token. CSV protects text that a spreadsheet might
 interpret as a formula and retains raw numeric units. Nulls are blank in
-CSV and appear as an em dash or unavailable label in the interface.
+CSV and appear as an em dash or unavailable label in the interface. Use
+the report export controls for CSV. Table previews retain interactive
+sorting and exploration.
 
 ## Uploads and holdout
 
@@ -109,11 +116,12 @@ additional synthetic dataset for the dashboard.
 
 Uploads are capped at 1 MiB per file, with stricter row and column
 constraints per format. The assembled request also has a 1 MiB limit.
-The HTTP client has connection and read limits and checks a 20-second
-overall response budget while streaming. This client budget does not
-cancel a calculation on the server. It refuses redirects and caps
+The HTTP client has a 20-second analysis read limit and checks a
+25-second response budget while streaming. The API independently enforces
+its process execution deadline. The client refuses redirects and caps
 responses at 12 MiB. Uploaded observations and reports stay in each
-browser session's Streamlit state and are not stored in a shared cache.
+browser session's Streamlit state. Report downloads travel over that
+session's WebSocket to a short-lived browser file.
 Unexpected API failures render controlled messages. Displaying values in
 the UI can round them, while exports retain the raw values.
 
@@ -123,10 +131,11 @@ nor frequency. ETF overlap is underlying equity issuer overlap. Partial
 disclosures leave a lower bound and may make full-portfolio P&L
 unavailable. Historical scenario exposures are retrospective.
 
-Phase 5B uses loopback listeners. Phase 5C should address process
-isolation, admission controls, rate limits, bounded concurrency, enforced
-execution timeouts, conformance tests, and persistent signing-key
-management before public deployment.
+The dashboard uses loopback in the default Compose setup. The private
+API enforces its own process limits and calculation deadlines. The
+dashboard reports availability and overload safely and waits for an
+explicit user action before submitting another analysis. See the
+[deployment guide](deployment.md) for the controlled-access setup.
 
 ## Test and capture screenshots
 

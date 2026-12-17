@@ -13,11 +13,10 @@ from pydantic import TypeAdapter, ValidationError
 
 from ..api.advanced import ETFExposureRequest, ETFShockRequest, FactorRequest, Holding, ReverseRequest
 from ..api.advanced_demos import advanced_demos
-from ..api.errors import MAX_JSON_DEPTH
 from ..api.ingestion import canonical_bytes
 from ..api.market import AttributionRequest, HistoricalStressRequest, PortfolioRequest, market_demos
 from ..api.schemas import Calendar, DailyTable, MAX_CALENDAR_SESSIONS, MAX_OBSERVATIONS, MAX_SERIES
-from ..api.settings import MAX_BODY_BYTES
+from ..api.settings import MAX_BODY_BYTES, MAX_JSON_DEPTH
 from ..api.strategies import (
     BacktestRequest,
     DevelopmentRequest,

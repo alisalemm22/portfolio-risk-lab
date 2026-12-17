@@ -46,7 +46,11 @@ def code_version(files=("data.py", "portfolio.py", "research.py", "research_inpu
             ["git", "rev-parse", "HEAD"], cwd=source, stderr=subprocess.DEVNULL, text=True,
         ).strip()
     except (OSError, subprocess.CalledProcessError):
-        commit = None
+        try:
+            revision = (source / "_build_revision").read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            revision = ""
+        commit = revision if re.fullmatch(r"[0-9a-f]{40}", revision) else None
     return {
         "git_commit": commit,
         "source_sha256": {name: hashlib.sha256((source / name).read_bytes()).hexdigest()

@@ -7,14 +7,16 @@ in-memory JSON and call the same financial engines as the research CLIs.
 
 ```mermaid
 flowchart LR
-    Client["Local client or Swagger UI"] --> Boundary["Byte limit and strict JSON"]
+    Client["Dashboard or private API client"] --> Admission["Rate and concurrency limits"]
+    Admission --> Boundary["Byte limit, body deadline, and strict JSON"]
     Boundary --> Schema["FastAPI routes and Pydantic schemas"]
-    Schema --> Services["Market, strategy, and advanced services"]
+    Schema --> Worker["Isolated analysis process with execution deadline"]
+    Worker --> Services["Market, strategy, and advanced services"]
     Services --> Ingestion["In-memory snapshots and calendar checks"]
     Ingestion --> Engines["Existing financial research engines"]
     Engines --> Report["Results, assumptions, coverage, and hashes"]
     Fixtures["Fixed bundled synthetic fixtures"] --> Schema
-    Signing["Process signing key"] --> Services
+    Signing["Persistent secret file or ephemeral local signing key"] --> Services
 ```
 
 `src/api/app.py` is the composition root. `schemas.py` and the service
@@ -30,7 +32,8 @@ entry points retain their own file-based research workflows.
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-lock.txt
-python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000 \
+  --no-proxy-headers --no-access-log
 ```
 
 The dependency lock pins the tested direct and transitive packages for
@@ -52,7 +55,7 @@ requests. Use `GET /datasets/{id}` to get the corresponding sample body.
 
 | Method and path | Purpose | Example dataset |
 |---|---|---|
-| GET `/health`, `/version` | Application status, version, and runtime metadata | |
+| GET `/health`, `/ready`, `/version` | Liveness, readiness, version, and runtime metadata | |
 | GET `/datasets`, `/datasets/{id}` | List examples or retrieve one request | |
 | POST `/datasets/{id}/run` | Run a fixed bundled request with no overrides | |
 | POST `/portfolio` | Returns, annualized volatility, Sharpe and drawdown | `portfolio` |
@@ -88,7 +91,7 @@ The final command returns these fields from the full response:
 {
   "cumulative_return": -0.0025000000000000577,
   "classification": "synthetic",
-  "application_version": "0.5.0"
+  "application_version": "0.5.1"
 }
 ```
 
@@ -185,17 +188,18 @@ remain unverified, so the bundled ETF requests use synthetic figures.
   bounded window and constraint alternatives. ETF requests allow at most
   5,000 holding rows and five fund layers, subject to the transport and
   expansion limits.
-- CORS defaults to exact localhost and loopback origins on port 5173, with
-  no credentials. Set `PORTFOLIO_API_CORS_ORIGINS` to a comma-separated
-  exact allowlist. `PORTFOLIO_API_HOLDOUT_KEY` accepts an operator-provided
-  secret of at least 32 bytes. By default a random key is generated per
-  app instance, so restart or worker changes invalidate earlier tokens
-  unless the operator shares a secret deliberately.
-- This backend is intended for local use. It has no user authentication,
-  durable uploads, rate limiting, or per-analysis cancellation. An internet
-  deployment would need admission controls, per-client limits, bounded
-  concurrent workers, and enforcement of execution timeouts outside the
-  request thread. CORS is a browser policy and provides no access control.
+- By default, development CORS admits only the exact localhost and
+  loopback origins on port 5173, without credentials. Production starts
+  with an empty allowlist. `PORTFOLIO_API_CORS_ORIGINS` can set exact
+  HTTP(S) origins if a separate trusted frontend requires them.
+- Analysis requests are rate limited and admitted only when an execution
+  slot is available. An expired execution deadline terminates and reaps
+  the isolated calculation process. Request-ID logs omit request data
+  and credentials. See the [deployment guide](deployment.md) for
+  deadlines, status codes, production signing keys, and operating limits.
+- The Docker API is private. Access to a shared demonstration is enforced
+  by the host SSH boundary. The API and Streamlit have no built-in user
+  authentication.
 
 ## Financial handover
 

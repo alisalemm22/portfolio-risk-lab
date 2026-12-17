@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      PORTFOLIO_API_MODE: production
+      PORTFOLIO_API_HOLDOUT_KEY_FILE: /run/secrets/holdout_signing_key
+    secrets: [holdout_signing_key]
+    restart: unless-stopped
+  dashboard:
+    restart: unless-stopped
+
+secrets:
+  holdout_signing_key:
+    file: ${PORTFOLIO_HOLDOUT_KEY_PATH:?Set PORTFOLIO_HOLDOUT_KEY_PATH to a protected signing-key file}

@@ -1,4 +1,4 @@
-name: Offline unit tests
+name: Offline regression and deployment
 
 on:
   pull_request:
@@ -8,12 +8,22 @@ on:
 permissions:
   contents: read
 
+env:
+  # Match the isolated API worker's numerical thread configuration.
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  NUMEXPR_NUM_THREADS: '1'
+
 jobs:
   unittest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
           cache: pip
@@ -24,3 +34,87 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
           MPLBACKEND: Agg
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: phase5c-ci
+      COMPOSE_FILE: compose.yaml:compose.deploy.yaml
+      PORTFOLIO_DASHBOARD_PORT: '8501'
+      PYTHONDONTWRITEBYTECODE: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install local parity and browser dependencies
+        run: |
+          python -m pip install -r requirements-lock.txt playwright==1.66.0
+          python -m playwright install --with-deps chromium
+      - name: Provision a disposable Compose signing key
+        run: |
+          key_dir=$(mktemp -d "$RUNNER_TEMP/portfolio-keys.XXXXXX")
+          openssl rand -hex 32 > "$key_dir/holdout.key"
+          chmod 0444 "$key_dir/holdout.key"
+          printf 'PORTFOLIO_HOLDOUT_KEY_PATH=%s\n' "$key_dir/holdout.key" >> "$GITHUB_ENV"
+          printf 'PORTFOLIO_REVISION=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Build and start the restricted Compose application
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Check service health, restrictions, and financial parity
+        run: |
+          python -m scripts.container_smoke --compose-project "$COMPOSE_PROJECT_NAME" \
+            --compose-file compose.yaml --compose-file compose.deploy.yaml
+      - name: Exercise all dashboard pages, exports, and API restart
+        run: |
+          python scripts/dashboard_smoke.py --port "$PORTFOLIO_DASHBOARD_PORT" \
+            --compose-project "$COMPOSE_PROJECT_NAME" --compose-file compose.yaml \
+            --compose-file compose.deploy.yaml --persistent-freeze
+      - name: Scan backend and dashboard images
+        if: success() || failure()
+        run: bash scripts/scan_images.sh "$RUNNER_TEMP/portfolio-image-reports"
+      - name: Upload image scan reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-image-vulnerabilities
+          path: ${{ runner.temp }}/portfolio-image-reports/*.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Clean up local Compose deployment
+        if: always()
+        run: |
+          if [ -n "${PORTFOLIO_HOLDOUT_KEY_PATH:-}" ]; then
+            docker compose down --volumes --remove-orphans
+            rm -f "$PORTFOLIO_HOLDOUT_KEY_PATH"
+            rmdir "$(dirname "$PORTFOLIO_HOLDOUT_KEY_PATH")"
+          fi
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - name: Audit all pinned Python packages against PyPI advisories
+        run: |
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --no-deps --disable-pip --timeout 20 \
+            -r requirements-lock.txt -f json -o "$RUNNER_TEMP/portfolio-dependencies.json"
+      - name: Upload dependency scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-dependency-vulnerabilities
+          path: ${{ runner.temp }}/portfolio-dependencies.json
+          if-no-files-found: error
+          retention-days: 14

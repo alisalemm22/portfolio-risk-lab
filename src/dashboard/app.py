@@ -9,9 +9,10 @@ from src.api.ingestion import digest
 from src.dashboard.advanced_pages import render_etf, render_factors, render_reverse
 from src.dashboard.client import ApiClient, ApiError
 from src.dashboard.data_io import csv_bytes, report_json, validate_request
+from src.dashboard.downloads import download_report
 from src.dashboard.editor import render_editor
 from src.dashboard.market_pages import render_attribution, render_backtest, render_historical, render_portfolio
-from src.dashboard.reliability_page import render_holdout, render_reliability
+from src.dashboard.reliability_page import REJECTED_FREEZE, render_holdout, render_reliability
 from src.dashboard.style import CSS
 
 
@@ -64,6 +65,12 @@ def _health(client, state):
         state["health"] = {}
 
 
+def _backend_error(error, state):
+    if error.code == "backend_unavailable":
+        state["health"] = {}
+        state["version"] = None
+
+
 def _sidebar(client, state):
     with st.sidebar:
         st.html("""
@@ -82,6 +89,7 @@ def _sidebar(client, state):
         if st.button("Check backend", key="check-backend") and client:
             _health(client, state)
             state["demo_errors"].clear()
+            state["version"] = None
             st.rerun()
     return section
 
@@ -98,6 +106,8 @@ def _template(client, state, page, *, force):
             state["drafts"][page.slug] = client.dataset(page.demo)["request"]
             state["demo_errors"].pop(page.slug, None)
         except (ApiError, KeyError) as error:
+            if isinstance(error, ApiError):
+                _backend_error(error, state)
             state["demo_errors"][page.slug] = (
                 str(error) if isinstance(error, ApiError) else "The backend demonstration is incomplete."
             )
@@ -113,8 +123,9 @@ def _store_run(client, state, page, payload, *, synthetic):
     except ValueError:
         st.error("The analysis request is incompatible with this dashboard.")
         return
+    rejected_freeze = page.slug == "reliability" and REJECTED_FREEZE in st.session_state
     if (current and not synthetic and not current["synthetic"] and current["revision"] == revision
-            and not current.get("freeze_invalidated")):
+            and not current.get("freeze_invalidated") and not rejected_freeze):
         st.info("The report already reflects these inputs.")
         return
     try:
@@ -123,7 +134,10 @@ def _store_run(client, state, page, payload, *, synthetic):
         state["runs"][page.slug] = {
             "report": report, "payload": deepcopy(payload), "revision": revision, "synthetic": synthetic,
         }
+        if page.slug == "reliability":
+            st.session_state.pop(REJECTED_FREEZE, None)
     except ApiError as error:
+        _backend_error(error, state)
         st.error(str(error))
         if current:
             st.caption("Showing the last completed report.")
@@ -147,14 +161,16 @@ def _provenance_label(report):
 def _exports(report, tables, slug):
     with st.expander("Export and provenance"):
         first, second = st.columns(2)
-        first.download_button("Download report JSON", report_json(report), file_name=f"{slug}.json",
-                              mime="application/json", key=f"json:{slug}")
+        with first:
+            download_report("Download report JSON", report_json(report), filename=f"{slug}.json",
+                            mime="application/json", key=f"json:{slug}")
         available = [name for name, records in tables.items() if len(records)]
         if available:
             choice = second.selectbox("CSV table", available, format_func=lambda value: value.replace("_", " ").title(),
                                       key=f"table:{slug}")
-            second.download_button("Download table CSV", csv_bytes(tables[choice]), file_name=f"{choice}.csv",
-                                   mime="text/csv", key=f"csv:{slug}:{choice}")
+            with second:
+                download_report("Download table CSV", csv_bytes(tables[choice]), filename=f"{choice}.csv",
+                                mime="text/csv", key=f"csv:{slug}:{choice}")
         st.caption("JSON includes results, assumptions and data hashes. CSV exports escape spreadsheet formulas.")
         st.json({name: report[name] for name in ("coverage", "assumptions", "reproducibility")}, expanded=False)
 
@@ -220,6 +236,7 @@ def _methodology(client, state):
         try:
             state["version"] = client.version()
         except ApiError as error:
+            _backend_error(error, state)
             state["version"] = {}
             st.error(str(error))
     if state["version"]:

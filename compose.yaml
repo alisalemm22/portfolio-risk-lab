@@ -1,0 +1,73 @@
+x-restrictions: &restrictions
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777
+  stop_grace_period: 25s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-build-args: &build-args
+  PORTFOLIO_REVISION: ${PORTFOLIO_REVISION:-}
+
+services:
+  api:
+    <<: *restrictions
+    image: portfolio-risk-lab-api:local
+    build:
+      context: .
+      target: api
+      args: *build-args
+    environment:
+      PORTFOLIO_API_MODE: development
+      PORTFOLIO_API_CORS_ORIGINS: ""
+      PORTFOLIO_API_ANALYSIS_CONCURRENCY: ${PORTFOLIO_API_ANALYSIS_CONCURRENCY:-2}
+      PORTFOLIO_API_ANALYSIS_TIMEOUT_SECONDS: ${PORTFOLIO_API_ANALYSIS_TIMEOUT_SECONDS:-10}
+      PORTFOLIO_API_ANALYSIS_RATE_PER_MINUTE: ${PORTFOLIO_API_ANALYSIS_RATE_PER_MINUTE:-120}
+    networks: [research]
+    cpus: 2.0
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/api/v1/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+  dashboard:
+    <<: *restrictions
+    image: portfolio-risk-lab-dashboard:local
+    build:
+      context: .
+      target: dashboard
+      args: *build-args
+    environment:
+      PORTFOLIO_DASHBOARD_API_URL: http://api:8765
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORTFOLIO_DASHBOARD_PORT:-8501}:8501"
+    networks: [edge, research]
+    cpus: 1.0
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 96
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+
+networks:
+  edge:
+  research:
+    internal: true
