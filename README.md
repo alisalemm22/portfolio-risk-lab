@@ -733,3 +733,11 @@ all research engines with strict, in-memory JSON inputs and bundled synthetic
 examples. See the [backend handover](docs/backend-api.md) for setup, endpoint
 examples, supported data imports, validation limits, and the signed holdout
 protocol.
+
+## Interactive research dashboard
+
+Phase 5B adds a Streamlit and Plotly workspace for every research engine.
+The dashboard uses the existing FastAPI endpoints and starts with a
+bundled synthetic portfolio. For startup commands, CSV and JSON formats,
+verified screenshots, and browser smoke instructions, see the
+[dashboard handover](docs/dashboard.md).
