@@ -160,3 +160,87 @@ and unavailable opens must be represented by a blank cell. Whole missing
 sessions cannot be detected from the file alone. Daily opens plus deterministic
 slippage give a transparent fill estimate. They cannot establish actual
 execution quality.
+
+## Walk-forward strategy reliability
+
+Run development first and save its report. The separate holdout command
+verifies that the development report still matches the configuration, data,
+and code before scoring the reserved snapshot.
+
+```sh
+python -m src.reliability_research development tests/fixtures/reliability_v1.json \
+  --output /tmp/development.json --plots-dir /tmp/reliability-plots
+python -m src.reliability_research holdout tests/fixtures/reliability_v1.json \
+  /tmp/development.json tests/fixtures/reliability_v1_holdout.csv \
+  --output /tmp/holdout.json
+```
+
+### How selection and evaluation work
+
+- Set the short/long window grids, training and evaluation sizes, final
+  holdout dates and size, and selection objective before running. All sizes are in
+  sessions. Windows must be positive integers and the short window must be
+  smaller than the long window. Every valid pair is retained in the training
+  table, including losing and unscorable candidates.
+- Leave enough history before the first scored training row for the longest
+  candidate window. Every candidate starts scoring on the same date. At each
+  boundary the earlier closes are available for calculating moving averages.
+  Their returns and positions are excluded from the new account.
+- A rolling window uses the latest fixed number of training sessions. An
+  expanding window starts training at the original training start and adds
+  past sessions each fold. New evaluation blocks are adjacent and disjoint.
+  Earlier evaluation blocks may be used for later selection after those
+  observations become historical. A partial block at the end of development
+  is excluded from the fold results and can still enter the final refit.
+- The objective maximizes training net return or Sharpe. An undefined Sharpe
+  cannot win under the Sharpe objective. If every candidate's Sharpe is
+  undefined, the run fails explicitly. Exact ties prefer the smaller short
+  window, then the smaller long window.
+- A training selection is frozen before evaluating its next block. Each
+  training candidate, out-of-sample fold, and benchmark starts in cash with
+  the same configured capital. Phase 1A's next-open fills and last-close
+  valuation still apply. Results across these independently reset accounts
+  should be compared by fold. They cannot be compounded as if they were
+  one continuously invested account.
+- After development, the chosen training mode determines the final refit's
+  window ending on the last development session. Only that frozen pair is
+  scored on the final holdout. Keep the holdout file sealed until the
+  configuration and development report are saved. The command boundary
+  prevents the code from using holdout prices during selection. It cannot
+  prevent someone from inspecting the holdout and editing the experiment.
+
+### Reading the report
+
+Candidate rows include training net return, Sharpe, drawdown, turnover,
+trades, and trading costs. The heatmaps visualize training scores by short
+and long window. The evaluation chart compares the selected strategy with
+buy-and-hold for each independent fold. The JSON contains the exact source
+and data hashes, window dates, selections, and benchmark metrics.
+
+Look at how often the strategy beats the benchmark, whether the same windows
+keep winning, and how far evaluation performance drops versus training.
+The report includes evaluation-minus-training net return and Sharpe.
+Raw return differences can reflect unequal block lengths. The report also
+compares benchmark-relative geometric growth per session to put differently
+sized windows on a common scale. Candidate attempt counts include each pair
+scored in each fold and in the final refit. Fee and slippage scenarios rerun
+the frozen pair and benchmark at each configured cost, with no reselection.
+
+These are diagnostics. Deterioration can reflect selection bias, market
+changes, or ordinary variation. A handful of folds and one holdout do not
+provide statistical proof or a forecast. Trial counts describe one run and
+exclude grids or configurations tried elsewhere.
+
+The example uses synthetic, single-currency bars without corporate actions.
+Eight valid pairs across three folds and one final refit produce 32 training
+attempts. The strategy beats buy-and-hold in one development fold and ties
+it in another. The final refit selects a 2/3-session crossover that returned
+374.66% on its training window. On the reserved March 12–21, 2024 holdout it
+loses 62.55%, while buy-and-hold gains 3.55%. These deliberately large
+synthetic moves expose the gap between training and unseen performance.
+
+Credible real-market research needs documented opening and closing price
+bases, split and dividend processing, session calendars and data gap checks,
+reliable benchmark total returns, and point-in-time symbol or universe
+records when applicable. Measured spreads, liquidity, and market impact
+would improve execution cost estimates beyond the fixed-bps scenarios.
