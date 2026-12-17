@@ -519,3 +519,96 @@ market experiment, save aligned adjusted-close returns for the stocks
 and compute the two factor series as described. Record ticker mappings,
 adjustment settings, coverage, and retrieval time. Check provider and
 exchange terms before redistributing.
+
+## Constrained reverse stress
+
+```sh
+out=$(mktemp -d)
+python -m src.reverse_stress_research tests/fixtures/reverse_stress_v1.json \
+  --output "$out/report.json" --artifacts-dir "$out/charts"
+```
+
+The runner uses the same paired asset returns, factor observations, weights,
+as-of date, capital, and optional session calendar as the factor experiment.
+Supply positive `target_losses` as objects with `value` and `unit`.
+Use `fraction` for 0.10 of capital or `currency` for a monetary loss
+such as 10,000. A target must be at most 100% of capital. In
+`factor_bounds`, state each factor's native `unit` and optional
+`min`, `max`, `fixed`, and `direction` (`both`, `nonpositive`,
+`nonnegative`, or `unchanged`). By default, a decimal factor has
+`kind: "absolute_return"` and a −100% floor. Declare
+`kind: "relative_spread"` for a decimal difference such as XLK minus SPY.
+A spread has no intrinsic −100% floor. A basis-point factor uses
+`kind: "rate_change"`. All modeled individual asset returns have a
+−100% floor in the constrained solution.
+
+### Formulation and verification
+
+Let **z** be native shocks divided by their fitted daily standard
+deviations, **C** the fitted factor correlation matrix, **g** portfolio
+betas multiplied by factor standard deviations, and **B** the asset
+beta matrix with the same column scaling. For loss fraction **L**, solve
+
+```text
+minimize    ½ zᵀ C⁻¹ z
+subject to  gᵀ z ≤ −L,  Bz ≥ −1,  and the standardized factor bounds
+```
+
+The reported magnitude is **√(zᵀ C⁻¹ z)**. Rescaling a factor and its
+bounds to equivalent units leaves the objective unchanged.
+The analytical reference removes all constraints except the
+loss target, giving **z = −L Cg / (gᵀ Cg)** for nonzero exposure.
+It can imply implausible shocks or impossible asset losses. The
+independent covariance comparison preserves each factor's variance and
+uses the identity for **C**.
+
+SciPy is used in two ways. HiGHS solves a separate linear program for the
+maximum modeled loss. SLSQP then minimizes the smooth quadratic with an
+analytical gradient and linear constraints. A feasible point is checked
+again in standardized coordinates and for asset return floors. The
+gradient is checked against the cone of binding constraint normals to
+verify first-order optimality. The solver then reprices the scenario
+with the Phase 3A forward engine, which reconciles the asset and factor
+dollar contributions. An infeasible target has no solution under the
+configured constraints. A numerical or validation failure is a separate
+status.
+
+The covariance check uses standardized symmetry tolerance 1e-10 and
+rejects deficient rank, nonpositive eigenvalues, and condition numbers
+above 1e8. There is no pseudoinverse or regularization fallback.
+The bound and asset checks use 1e-8 absolute tolerance. Loss tolerance
+is the smaller of 1e-8 return fraction and one millionth of the target.
+The relative stationarity residual limit is 2e-5, and the report records
+solver tolerances, iterations, and statuses. Tiny exposures are flagged.
+Extreme scaling can still exceed numerical precision.
+
+### Reading the examples
+
+The single-factor fixture reaches 10% loss with an exact −10% factor
+shock and magnitude √30. At a 60% target the unconstrained one-factor
+shock would imply an asset return of −120%. The constrained maximum
+is 50%. The main three-factor fixture reaches 5%, 10%, and 20%.
+At 20%, the market shock binds at −8% and the rate shock at +50 bp,
+leaving the technology factor at approximately −62.8%. Its 21.44%
+maximum makes 30% infeasible under the primary bounds.
+
+The dated market example uses the same 2024 USD adjusted-close snapshot
+and AAPL/MSFT/SPY/JPM weights as the forward example. It compares 5%, 10%,
+20%, and 30% loss targets with market declines limited to 30% and
+technology-relative shocks limited to ±15 percentage points. These
+limits define an illustrative envelope of shocks. A second run limits
+the market decline to 20%, and a third rules out relative technology
+outperformance. The primary 126-session fit can reach all four targets,
+but the 251-session alternative caps modeled loss below 30%. Session
+coverage was checked against a supplied calendar based on 2024 scheduled
+NYSE closures. The inputs remain outside GitHub. The report records
+the price basis, coverage, provenance, and snapshot hashes.
+
+The sensitivity report flags status changes or shock moves of at least
+half a primary-window standard deviation. This threshold is descriptive.
+The vulnerability frontier depends on the chosen betas, covariance, loss
+target, and constraints. Its distance does not imply a probability,
+frequency, or return period. No liquidity, nonlinear repricing, or
+multi-period feedback is modeled. A dedicated convex QP solver or
+active-set enumeration for small problems are possible alternatives to
+SLSQP. The analytical solution stays useful as an unconstrained check.
