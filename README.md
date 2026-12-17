@@ -412,3 +412,110 @@ versions, exact observed dates, metrics, and assumptions.
 
 The [integration preflight](docs/integration-preflight.md) records the
 stacked PR dependencies and proposed merge and retarget sequence.
+
+## Factor models and hypothetical shocks
+
+```sh
+out=$(mktemp -d)
+python -m src.factor_research tests/fixtures/factor_v1.json \
+  --output "$out/report.json" --artifacts-dir "$out/tables"
+```
+
+The factor runner reads two local CSVs with a `Date` column and one asset or
+factor per remaining column. Configure the as-of date, the number of
+estimation observations, the named factor units, the portfolio weights,
+starting capital and currency, and the scenarios. Alternative estimation
+windows use the same cutoff and shocks. The report records the data and
+source hashes, financial settings, fitted dates, and software versions.
+
+### Observations and coverage
+
+- Use aligned daily simple asset returns in a common currency. For this
+  demonstration they are adjusted-close returns. A `decimal_return` factor
+  uses 0.01 for 1%. A `basis_points_change` factor uses 25 for a rise of
+  25 basis points, or 0.25 percentage points in the rate. A beta maps one
+  unit of its own factor into decimal asset return. Covariance uses the
+  native daily units of the two factors and divides by observations minus
+  one. Correlation is unitless.
+- Date labels represent observations assumed available by that close. Use
+  publication-aware timestamps or lag the series appropriately if a rate,
+  economic release, or revised record was unavailable then. The runner
+  does not infer publication lags. It excludes data after the as-of date
+  and requires aligned dates, with no zero filling or forward filling.
+- Research configuration and saved reliability reports reject duplicate
+  JSON keys and non-finite JSON numbers. Research experiments can supply
+  a config-relative `session_calendar` CSV with one `Date` column
+  listing the expected sessions. Coverage checks compare observed dates
+  with the supplied schedule, so weekends and holidays absent from the
+  calendar are allowed. The report records validated or unverified coverage.
+  Use a complete, independently maintained calendar for the relevant
+  market and date range. Include sessions that bracket the requested
+  dates when a bound falls on a nontrading day. Matching two price files
+  alone cannot detect a session missing from both.
+
+### Fit and shock conventions
+
+Ordinary least squares estimates how each asset moved with all specified
+factors at once. The model includes a daily intercept and reports daily
+residual volatility using `n − k − 1` residual degrees of freedom. R-squared
+is undefined for a constant asset. Coefficient standard errors are classical
+OLS estimates, which assume errors of constant variance and no serial
+correlation for inference. They are not robust to changing volatility or
+dependence. The solver standardizes factors for numerical rank checks,
+then converts coefficients back to their reported units. Constant or
+rank-deficient factors fail explicitly. The condition number and variance
+inflation factors flag potentially unstable fits at thresholds 30 and 10,
+respectively. Portfolio betas are weighted sums of the asset betas.
+
+A shock is a signed change in its declared unit. Missing shock entries mean
+zero. The incremental return is **beta × shock**, summed across factors.
+The intercept and residual remain outside incremental P&L. The engine
+applies these linear shocks over one period, with no compounding, trading
+costs, or currency conversion. It reconciles asset and factor dollar
+contributions separately to portfolio P&L. Nonzero shocks outside the
+historical marginal ranges are flagged, as are implied asset losses beyond
+100% and nonpositive ending equity. The engine returns the unaltered model
+outputs, including extrapolations. Being within each factor's historical
+range provides no guarantee that their joint move is plausible.
+
+The window comparison shows how beta and hypothetical P&L change as the
+estimation sample changes. The stability screen flags sign reversals or
+a range greater than 50% of the largest absolute beta across the tested
+windows, ignoring changes at the numerical zero tolerance. This is a
+descriptive screen. Correlated factors can make it hard to isolate
+one exposure from another. Changing regimes and omitted variables can also
+change coefficients. A scenario is conditional on its model and shocks.
+It does not establish a probability, forecast, or guaranteed loss.
+
+### Synthetic and market examples
+
+The fixture weights AAA and BBB at 60% and 40%. The known portfolio
+betas are 0.88 to the market, 0.20 to technology, and −0.00008 of
+asset return per basis point for rates. On $100,000, a 10% market drop
+contributes −$8,800. A joint −8% market, −12% technology, and +25 bp
+rate move contributes −$7,040, −$2,400, and −$200, for a **$9,640 loss**.
+A zero shock gives zero P&L despite the fitted intercepts. The companion
+configuration `tests/fixtures/factor_v1_rank_deficient.json` is expected
+to fail because its factor coefficients cannot be identified separately.
+
+The dated market example uses the existing AAPL/MSFT/SPY/JPM weights and
+USD adjusted closes from Yahoo Finance via yfinance. The download for
+January 1, 2024 through January 1, 2025 (exclusive) returned 252 closes
+and 251 aligned returns. The December 31, 2024 fit uses 126 sessions,
+compared with 60 and 251. SPY represents broad equities and XLK minus
+SPY represents technology's relative move. Subtracting the market makes
+the technology shock easier to interpret but does not make the series
+uncorrelated. SPY is also a holding, so its own market exposure is
+mechanical in this specification. This deliberately small specification
+leaves rate and financial-sector exposures unexplained.
+
+On a $100,000 portfolio, the 126-session fit estimates approximately
+−$10,529.78 for a −10% market shock, and −$7,913.91 for a joint −8%
+market and −4-point technology-relative shock. Both extrapolate beyond
+the fitted observations. The 126-session technology beta was −0.1275
+and the 251-session estimate was close to zero. Market calendar coverage
+was unverified. Raw inputs are kept outside GitHub. To reproduce the
+market experiment, save aligned adjusted-close returns for the stocks
+and compute the two factor series as described. Record ticker mappings,
+adjustment settings, coverage, and retrieval time. Check provider and
+exchange terms before redistributing.

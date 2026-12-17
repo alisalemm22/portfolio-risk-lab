@@ -19,17 +19,18 @@ from .attribution import (
 from .data import PRICE_ADJUSTMENT_POLICY, get_daily_returns
 from .portfolio import TRADING_DAYS_PER_YEAR
 from .research import code_version, read_snapshot
+from .research_inputs import configured_session_calendar, read_config, validate_session_coverage
 
 
 def run_attribution_experiment(config_path):
     """Read the declared snapshot and record risk results with their provenance."""
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config = read_config(config_path)
     required = {"snapshot", "weights", "currency", "price_adjustment", "as_of",
                 "estimation_window", "rolling_window"}
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Attribution configuration requires: {', '.join(sorted(required))}.")
-    unknown = config.keys() - required - {"correlation_threshold", "provenance"}
+    unknown = config.keys() - required - {"correlation_threshold", "provenance", "session_calendar"}
     if unknown:
         raise ValueError(f"Unknown attribution configuration fields: {', '.join(sorted(unknown))}.")
     if config["price_adjustment"] != PRICE_ADJUSTMENT_POLICY:
@@ -59,6 +60,8 @@ def run_attribution_experiment(config_path):
     # Apply the cutoff before parsing price values or calculating returns.
     prices = prices.loc[prices.index <= as_of, list(config["weights"])]
     daily_returns = get_daily_returns(prices)
+    calendar = configured_session_calendar(config, config_path)
+    coverage = validate_session_coverage(prices.index, calendar, end=as_of)
     threshold = config.get("correlation_threshold", 0.8)
     result = analyze_risk(
         daily_returns, config["weights"], as_of=as_of, estimation_window=config["estimation_window"],
@@ -68,6 +71,7 @@ def run_attribution_experiment(config_path):
         "schema_version": 1,
         "experiment": config | {"correlation_threshold": threshold},
         "snapshot_sha256": hashlib.sha256(snapshot).hexdigest(),
+        "session_coverage": coverage,
         "assumptions": {
             "return_convention": "daily_close_to_close_simple",
             "covariance_convention": "daily_sample_covariance",
@@ -80,7 +84,7 @@ def run_attribution_experiment(config_path):
         },
         "code": code_version((
             "attribution.py", "attribution_research.py", "attribution_plots.py", "data.py",
-            "portfolio.py", "research.py", "strategy.py",
+            "portfolio.py", "research.py", "research_inputs.py", "strategy.py",
         )),
         "dependencies": {
             "python": platform.python_version(),

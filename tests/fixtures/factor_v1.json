@@ -1,0 +1,25 @@
+{
+  "asset_snapshot": "factor_v1_assets.csv",
+  "factor_snapshot": "factor_v1_observations.csv",
+  "session_calendar": "factor_v1_sessions.csv",
+  "provenance": {"source": "synthetic returns with known coefficients"},
+  "factor_units": {"MKT": "decimal_return", "TECH": "decimal_return", "RATE": "basis_points_change"},
+  "weights": {"AAA": 0.6, "BBB": 0.4},
+  "as_of": "2024-01-18",
+  "estimation_window": 8,
+  "sensitivity_windows": [6, 7],
+  "currency": "USD",
+  "initial_capital": 100000,
+  "scenarios": [
+    {"name": "Zero shock", "shocks": {}},
+    {"name": "Market down 10%", "shocks": {"MKT": {"value": -0.10, "unit": "decimal_return"}}},
+    {
+      "name": "Market and technology decline with rising rates",
+      "shocks": {
+        "MKT": {"value": -0.08, "unit": "decimal_return"},
+        "TECH": {"value": -0.12, "unit": "decimal_return"},
+        "RATE": {"value": 25, "unit": "basis_points_change"}
+      }
+    }
+  ]
+}

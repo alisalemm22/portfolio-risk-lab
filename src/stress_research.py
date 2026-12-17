@@ -11,6 +11,7 @@ import re
 
 from .data import PRICE_ADJUSTMENT_POLICY
 from .research import code_version, read_snapshot
+from .research_inputs import configured_session_calendar, read_config, validate_session_coverage
 from .stress import POLICIES, PNL_RELATIVE_TOLERANCE, RECOVERY_RELATIVE_TOLERANCE, replay_scenario
 
 
@@ -18,15 +19,6 @@ def _date(value, label):
     if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         raise ValueError(f"{label} must use YYYY-MM-DD.")
     return date.fromisoformat(value)
-
-
-def _unique_fields(pairs):
-    fields = {}
-    for key, value in pairs:
-        if key in fields:
-            raise ValueError(f"Duplicate JSON field: {key}.")
-        fields[key] = value
-    return fields
 
 
 def _validate_scenarios(scenarios):
@@ -51,12 +43,12 @@ def _validate_scenarios(scenarios):
 def run_stress_experiment(config_path):
     """Compute every specified replay and record the inputs needed to reproduce them."""
     config_path = Path(config_path)
-    config = json.loads(config_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
+    config = read_config(config_path)
     required = {"snapshot", "weights", "initial_capital", "currency", "price_adjustment",
                 "exposure_as_of", "scenarios"}
     if not isinstance(config, dict) or not required <= config.keys():
         raise ValueError(f"Stress configuration requires: {', '.join(sorted(required))}.")
-    unknown = config.keys() - required - {"policies", "benchmark", "provenance"}
+    unknown = config.keys() - required - {"policies", "benchmark", "provenance", "session_calendar"}
     if unknown:
         raise ValueError(f"Unknown stress configuration fields: {', '.join(sorted(unknown))}.")
     if config["price_adjustment"] != PRICE_ADJUSTMENT_POLICY:
@@ -83,6 +75,7 @@ def run_stress_experiment(config_path):
     snapshot = (config_path.parent / config["snapshot"]).read_bytes()
     prices = read_snapshot(snapshot)
     prices = prices.mask(prices.eq(""))
+    calendar = configured_session_calendar(config, config_path)
     results = []
     for scenario in config["scenarios"]:
         try:
@@ -91,9 +84,13 @@ def run_stress_experiment(config_path):
                 exposure_as_of=config["exposure_as_of"], start=scenario["start"], end=scenario["end"],
                 policy=policy, benchmark=benchmark,
             ) for policy in policies]
+            initial_session = runs[0]["initial_price_date"]
+            coverage = validate_session_coverage(
+                prices.loc[initial_session:scenario["end"]].index, calendar,
+            )
         except ValueError as error:
             raise ValueError(f"Scenario {scenario['name']!r}: {error}") from error
-        results.append({**scenario, "runs": runs})
+        results.append({**scenario, "session_coverage": coverage, "runs": runs})
     return {
         "schema_version": 1,
         "experiment": config | {"policies": policies, "benchmark": benchmark},
@@ -114,7 +111,7 @@ def run_stress_experiment(config_path):
             "recovery_relative_tolerance": RECOVERY_RELATIVE_TOLERANCE,
         },
         "code": code_version((
-            "data.py", "portfolio.py", "research.py", "strategy.py", "stress.py",
+            "data.py", "portfolio.py", "research.py", "research_inputs.py", "strategy.py", "stress.py",
             "stress_plots.py", "stress_research.py",
         )),
         "dependencies": {
